@@ -497,8 +497,8 @@ export const CAMERA_PRESETS = [
     group: "Modern Elevation & MEP",
     mode: "orbit",
     floor: -1,
-    pos: [-23, 18.5, -58],
-    target: [-1, 14.2, 0],
+    pos: [-15.5, 15.8, -47.5],
+    target: [-0.5, 17.8, -2.0],
   },
   {
     id: "ext_water",
