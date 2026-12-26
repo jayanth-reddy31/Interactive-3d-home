@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
-  <title>Our Vaastu Home — 40' North × 30' West G+1 (4× Modern Elevations &amp; 3× 2BHK Plans)</title>
+  <title>30' × 40' Residence — 3D Architectural Walkthrough</title>
   <link rel="stylesheet" href="./styles.css" />
   <script type="importmap">
   {
@@ -17,115 +17,117 @@
 <body>
   <div id="canvas-container"></div>
 
-  <!-- Top Studio Bar (Horizontally swipeable on Mobile!) -->
+  <!-- Minimal Floating Studio Header -->
   <header class="top-bar">
     <div class="brand-block">
-      <div class="brand-title" id="brand-title">OUR VAASTU HOME • 40' NORTH × 30' WEST (ARCHITECT G+1)</div>
-      <div class="brand-sub" id="brand-sub">Elev 4: Terracotta Box Balcony, White Brick &amp; Cascading Vines • Neat 1F Entrance Foyer • GF Memento Shelves</div>
+      <div class="brand-mark" aria-hidden="true">
+        <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6">
+          <path d="M3 9.5L10 3.5L17 9.5V16.5H3V9.5Z" stroke-linejoin="round"/>
+          <path d="M8 16.5V11.5H12V16.5" stroke-linejoin="round"/>
+        </svg>
+      </div>
+      <div class="brand-copy">
+        <div class="brand-title">30' × 40' Residence</div>
+        <div class="brand-sub">25' × 35' Footprint · 875 sq.ft. · South Facing</div>
+      </div>
     </div>
 
     <div class="top-controls">
+      <!-- Floor Cutaway Selector -->
+      <div class="seg-group" id="cutaway-group" role="group" aria-label="Floor View">
+        <button class="seg-btn active" data-slice="-1">Full 3D</button>
+        <button class="seg-btn" data-slice="0">Ground</button>
+        <button class="seg-btn" data-slice="1">First Floor</button>
+      </div>
+
       <!-- Camera Navigation Mode -->
-      <div class="pill-group" id="mode-group">
-        <button class="btn" data-mode="walk" id="btn-mode-walk">🚶 Walk 360°</button>
-        <button class="btn active" data-mode="orbit" id="btn-mode-orbit">🏠 3D Orbit</button>
+      <div class="seg-group" id="mode-group" role="group" aria-label="Camera Mode">
+        <button class="seg-btn active" data-mode="orbit" id="btn-mode-orbit">Orbit</button>
+        <button class="seg-btn" data-mode="walk" id="btn-mode-walk">Walk 360°</button>
       </div>
 
-      <!-- 360 Walk Lens: Normal View vs Wide View vs Ultra-Wide -->
-      <div class="pill-group" id="lens-group" title="Switch between Normal View and Wide View in 360° Walk Mode (Shortcut: V)">
-        <button class="btn" data-fov="60">👁 Normal</button>
-        <button class="btn active" data-fov="84">🔭 Wide</button>
-        <button class="btn" data-fov="98">🌐 Ultra</button>
+      <!-- Walk Field-of-View Selector -->
+      <div class="seg-group" id="lens-group" title="Walk Lens Field of View (Shortcut: V)">
+        <button class="seg-btn" data-fov="60">60°</button>
+        <button class="seg-btn active" data-fov="84">84°</button>
+        <button class="seg-btn" data-fov="98">98°</button>
       </div>
 
-      <!-- 4 Live Exterior Elevation Switcher (Default E4 = User's Uploaded Reference Photo!) -->
-      <div class="pill-group" id="elev-variant-group" title="Compare 4 Contemporary Corner Exterior Elevations">
-        <button class="btn active" data-elev="E4">🧱 Elev 4: Terracotta Box</button>
-        <button class="btn" data-elev="E1">🏛 Elev 1: Cantilever Box</button>
-        <button class="btn" data-elev="E2">🌿 Elev 2: Concrete &amp; Teak</button>
-        <button class="btn" data-elev="E3">✨ Elev 3: Slate &amp; Corten</button>
+      <!-- Daylight & Interior Lights -->
+      <div class="sun-pill">
+        <svg class="icon-sm" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
+          <circle cx="8" cy="8" r="3"/>
+          <path d="M8 1.5V3M8 13V14.5M1.5 8H3M13 8H14.5M3.4 3.4L4.5 4.5M11.5 11.5L12.6 12.6M12.6 3.4L11.5 4.5M4.5 11.5L3.4 12.6" stroke-linecap="round"/>
+        </svg>
+        <input type="range" id="sun-slider" min="6.5" max="20.5" step="0.25" value="15.5" aria-label="Time of day" />
+        <span id="time-label">3:30 PM</span>
+        <button class="icon-toggle active" id="btn-lights" title="Toggle Interior Lights" aria-label="Toggle Interior Lights">
+          <svg class="icon-sm" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5">
+            <path d="M6 12H10M6.5 14H9.5M5.2 9.4C4.2 8.6 3.6 7.4 3.6 6C3.6 3.6 5.6 1.7 8 1.7C10.4 1.7 12.4 3.6 12.4 6C12.4 7.4 11.8 8.6 10.8 9.4L10.3 10.3H5.7L5.2 9.4Z" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+        </button>
       </div>
 
-      <!-- 1st Floor Live 2BHK Architectural Option Switcher -->
-      <div class="pill-group" id="f1-variant-group" title="Compare 3 Zero-Overlap 1st-Floor 2BHK Vaastu Layouts Live in 3D &amp; 2D">
-        <button class="btn active" data-f1var="A">2BHK Opt 1: Corner Hall</button>
-        <button class="btn" data-f1var="B">2BHK Opt 2: Split Central</button>
-        <button class="btn" data-f1var="C">2BHK Opt 3: Island Social</button>
-      </div>
-
-      <!-- Floor Slice / Cutaway Selector -->
-      <div class="pill-group" id="cutaway-group" title="Floor Cutaway View">
-        <button class="btn active" data-slice="-1">All Floors</button>
-        <button class="btn" data-slice="0">GF Hall</button>
-        <button class="btn" data-slice="1">1st (2BHK)</button>
-        <button class="btn" data-slice="2">Terrace</button>
-      </div>
-
-      <!-- Real Vaastu Sun-Path, Lamps & MEP Pipes/Electricity Highlight -->
-      <div class="sun-control">
-        <span>☀️</span>
-        <input type="range" id="sun-slider" min="6.5" max="20.5" step="0.25" value="16.25" />
-        <span id="time-label">4:15 PM</span>
-        <button class="btn active" id="btn-lights" title="Toggle Interior Warm Lamps">💡 Lamps</button>
-        <button class="btn" id="btn-mep" title="Highlight Sintex Water Pipes, Drainage &amp; Electrical Wiring">🔧 Pipes &amp; Power</button>
+      <!-- Panel Visibility Toggles -->
+      <div class="seg-group panel-toggles">
+        <button class="seg-btn active" id="toggle-left" title="Toggle Spaces List">Spaces</button>
+        <button class="seg-btn active" id="toggle-right" title="Toggle 2D Floor Plan">2D Plan</button>
       </div>
     </div>
   </header>
 
-  <!-- Left Curated 360 Room Tour -->
-  <aside class="left-panel" id="left-panel">
-    <div class="panel-header">
-      <span>360° Room Teleport</span>
-      <span id="fov-badge" style="font-size:10.5px;color:#b8afa2;">Wide 84°</span>
+  <!-- Left Floating Spaces Navigator -->
+  <aside class="side-card left-panel" id="left-panel">
+    <div class="card-header">
+      <span>Spaces</span>
+      <span class="meta-tag" id="fov-badge">Orbit</span>
     </div>
     <div class="preset-scroll" id="preset-list"></div>
   </aside>
 
-  <!-- Right Interactive 2D Vaastu Blueprint & Live Camera Cone -->
-  <aside class="right-panel" id="right-panel">
-    <div class="panel-header">
-      <span>Vaastu 2D Plan &amp; Doors</span>
-      <span style="font-size:10.5px;color:#96eccb;">↑ NORTH (40')</span>
+  <!-- Right Floating Interactive 2D CAD Floor Plan -->
+  <aside class="side-card right-panel" id="right-panel">
+    <div class="card-header">
+      <span>Architectural Plan</span>
+      <span class="compass-tag">N ↑</span>
     </div>
-    <div class="blueprint-tabs" id="bp-tabs">
-      <button class="bp-tab" data-bp="0">GF + Mementos</button>
-      <button class="bp-tab active" data-bp="1">1st (2BHK)</button>
-      <button class="bp-tab" data-bp="2">Open Terrace</button>
+    <div class="plan-tabs" id="bp-tabs">
+      <button class="plan-tab" data-bp="0">Ground Floor</button>
+      <button class="plan-tab active" data-bp="1">First Floor</button>
     </div>
-    <canvas id="blueprint-canvas" width="596" height="464"></canvas>
+    <div class="canvas-frame">
+      <canvas id="blueprint-canvas" width="480" height="648"></canvas>
+    </div>
     <div class="room-readout" id="room-readout">
-      <div><strong id="ro-title">1st Floor — 2BHK Option 1 (Neat Entrance Foyer + NW Corner Hall)</strong> <span class="vaastu-badge" id="ro-vaastu">2BHK Opt 1</span></div>
-      <div id="ro-dims" style="color:#c9c0b3;margin-top:2px;">Tap any room on the 2D plan to step inside in 360°. Gold arcs show door swings.</div>
+      <div class="ro-row">
+        <strong id="ro-title">First Floor Plan</strong>
+        <span class="dim-badge" id="ro-area">875 sq.ft.</span>
+      </div>
+      <div class="ro-sub" id="ro-dims">Click any room on the plan to step inside in 360°.</div>
     </div>
   </aside>
 
-  <!-- Mobile / Touch Analog Virtual Thumb Joystick for Smooth 360° Walking -->
+  <!-- Touch Virtual Walk Joystick (Mobile / Tablet) -->
   <div class="mobile-joystick" id="mobile-joystick" aria-label="Touch Walk Joystick">
     <div class="joystick-ring">
       <div class="joystick-knob" id="joystick-knob"></div>
     </div>
-    <span class="joystick-label">WALK</span>
   </div>
 
-  <!-- Bottom 360° Walk & Look Controls Dock -->
+  <!-- Minimal Bottom Navigation Capsule -->
   <div class="walk-dock" id="walk-dock">
-    <div class="dpad">
-      <button class="nav-btn" data-move="turnL" title="Look Left 360°">⟲ Look L</button>
-      <button class="nav-btn" data-move="fwd" title="Walk Forward (W / ↑)">▲ Walk</button>
-      <button class="nav-btn" data-move="back" title="Step Back (S / ↓)">▼ Back</button>
-      <button class="nav-btn" data-move="turnR" title="Look Right 360°">⟳ Look R</button>
-      <button class="nav-btn" id="btn-floor-down" title="Go Down 1 Floor (Q)">⬇ Floor</button>
-      <button class="nav-btn" id="btn-floor-up" title="Go Up 1 Floor (E)">⬆ Floor</button>
-      <button class="nav-btn" id="btn-quick-lens" title="Toggle Normal vs Wide View (V)">🔭 Wide (84°)</button>
+    <div class="dock-controls">
+      <button class="dock-btn" data-move="turnL" title="Look Left">↺</button>
+      <button class="dock-btn" data-move="fwd" title="Walk Forward (W / ↑)">↑ Walk</button>
+      <button class="dock-btn" data-move="back" title="Step Back (S / ↓)">↓</button>
+      <button class="dock-btn" data-move="turnR" title="Look Right">↻</button>
+      <span class="dock-sep"></span>
+      <button class="dock-btn" id="btn-floor-down" title="Ground Floor (Q)">GF</button>
+      <button class="dock-btn" id="btn-floor-up" title="First Floor (E)">1F</button>
     </div>
     <div class="walk-hint">
-      <b>Drag / Touch</b> 360° • <b>WASD / Joystick</b> walk • <b>Pinch / V</b> Wide View
+      Drag to orbit / look · <span>WASD</span> walk · Click plan to jump
     </div>
-  </div>
-
-  <div class="drawer-toggles">
-    <button class="nav-btn" id="toggle-left">☰ Rooms</button>
-    <button class="nav-btn" id="toggle-right">📐 2D Plan</button>
   </div>
 
   <script type="module" src="./src/main.js"></script>

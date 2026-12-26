@@ -1,7 +1,6 @@
 import * as THREE from "three";
 import { ShaderPass } from "three/addons/postprocessing/ShaderPass.js";
 import { LEVELS } from "./planData.js";
-import { boxMesh } from "./furniture.js";
 
 function seeded(n) {
   const x = Math.sin(n * 127.1 + 311.7) * 43758.5453123;
@@ -12,8 +11,8 @@ function seeded(n) {
 // 1. 16-TAP ROTATED VOGEL-DISK SOFT SHADOWS + CONTACT SHADOW DECALS
 // ============================================================================
 let softShadowChunkInstalled = false;
-export function install16TapSoftShadows() {
-  if (softShadowChunkInstalled) return;
+export function install16TapSoftShadows(enable16Tap = true) {
+  if (!enable16Tap || softShadowChunkInstalled) return;
   softShadowChunkInstalled = true;
 
   const target5Tap = `shadow = (
@@ -45,8 +44,8 @@ export function buildSoftContactShadows(scene, home) {
   c.height = size;
   const ctx = c.getContext("2d");
   const grad = ctx.createRadialGradient(size / 2, size / 2, 4, size / 2, size / 2, size / 2);
-  grad.addColorStop(0, "rgba(12, 10, 8, 0.44)");
-  grad.addColorStop(0.55, "rgba(12, 10, 8, 0.18)");
+  grad.addColorStop(0, "rgba(12, 10, 8, 0.42)");
+  grad.addColorStop(0.55, "rgba(12, 10, 8, 0.16)");
   grad.addColorStop(1, "rgba(12, 10, 8, 0.0)");
   ctx.fillStyle = grad;
   ctx.fillRect(0, 0, size, size);
@@ -69,42 +68,33 @@ export function buildSoftContactShadows(scene, home) {
     parent.add(m);
   }
 
-  // Soft grounded contact shadows under street trees & NW corner planter
   for (const [tx, tz, sc] of [
-    [-55, -50, 1.3],
-    [-25, -52, 1.15],
-    [5, -52, 1.35],
-    [32, -50, 1.2],
-    [-56, -12, 1.25],
-    [-56, 16, 1.3],
-    [32, 8, 1.15],
+    [-29, 6, 1.18],
+    [27, 10, 1.15],
+    [-52, 28, 1.28],
+    [48, 28, 1.28],
+    [-34, -14, 1.2],
+    [34, -12, 1.2],
+    [0, -38, 1.3],
   ]) {
-    addBlob(scene, tx, 0.03, tz, 9.5 * sc, 9.5 * sc);
+    addBlob(scene, tx, 0.03, tz, 9.2 * sc, 9.2 * sc);
   }
-  addBlob(scene, -18.2, 0.51, -13.2, 2.8, 2.8);
 
-  // Ground Floor Big Hall bench & corner planters
-  addBlob(home.floors[0], -4.5, LEVELS.groundY + 0.04, 11.1, 8.8, 2.1);
-  addBlob(home.floors[0], -15.6, LEVELS.groundY + 0.04, -10.6, 2.4, 2.4);
-
-  // Terrace Sintex Tanks & Solar Water Heater grounded contact shadows
-  addBlob(home.floors[2], -4.2, LEVELS.terraceY + 0.07, 8.8, 5.6, 4.6);
-  addBlob(home.floors[2], -14.5, LEVELS.mumtyRoofY + 1.42, 4.5, 4.2, 4.2);
-  addBlob(home.floors[2], -14.5, LEVELS.mumtyRoofY + 1.42, 9.5, 4.2, 4.2);
+  addBlob(home.floors[0], -10.8, LEVELS.groundY + 0.03, 15.6, 2.2, 2.2);
+  addBlob(home.floors[0], 10.8, LEVELS.groundY + 0.03, 15.6, 2.2, 2.2);
+  addBlob(home.floors[2], -2.2, LEVELS.terraceY + 0.06, -13.5, 4.8, 4.8);
 }
 
 // ============================================================================
-// 2. GPU WIND-ANIMATED INSTANCED FOLIAGE (2,600+ 3D Botanical Leaves & Grasses)
+// 2. GPU WIND-ANIMATED INSTANCED FOLIAGE (Aligned to 30' x 40' South-Facing Site)
 // ============================================================================
 function createSculptedLeafGeometry() {
-  // Curved botanical tropical leaf blade (8 segments for supple wind bend)
   const geom = new THREE.PlaneGeometry(0.32, 0.85, 2, 5);
   const pos = geom.attributes.position;
   for (let i = 0; i < pos.count; i++) {
     const x = pos.getX(i);
-    const y = Math.max(0.0, pos.getY(i) + 0.425); // clamp >= 0 so float32 -1e-8 never produces NaN in Math.pow!
+    const y = Math.max(0.0, pos.getY(i) + 0.425);
     const t = THREE.MathUtils.clamp(y / 0.85, 0.0, 1.0);
-    // Taper leaf profile smoothly like a monstera / tropical ficus leaf
     const widthProfile = Math.sin(Math.pow(t, 0.65) * Math.PI) * 1.15;
     const archZ = Math.sin(t * Math.PI) * 0.14 - t * t * 0.11 + Math.abs(x) * 0.18;
     pos.setXYZ(i, x * widthProfile, y, archZ);
@@ -161,7 +151,6 @@ function createWindFoliageMaterials() {
   leafMat.customProgramCacheKey = () => "instanced_wind_foliage_pbr";
   leafMat.onBeforeCompile = injectWindVertex;
 
-  // Matching customDepthMaterial so wind-animated leaves cast real moving soft shadows!
   const depthMat = new THREE.MeshDepthMaterial({
     depthPacking: THREE.RGBADepthPacking,
   });
@@ -171,7 +160,7 @@ function createWindFoliageMaterials() {
   return { leafMat, depthMat, windUniforms };
 }
 
-export function buildInstancedWindFoliage(scene, home) {
+export function buildInstancedWindFoliage(scene, home, { isMobile = false } = {}) {
   const leafGeomBase = createSculptedLeafGeometry();
   const { leafMat, depthMat, windUniforms } = createWindFoliageMaterials();
 
@@ -185,13 +174,18 @@ export function buildInstancedWindFoliage(scene, home) {
   ];
 
   function createInstancedBatch(specs, parent) {
+    if (!specs.length) return null;
     const count = specs.length;
     const geom = leafGeomBase.clone();
     const seeds = new Float32Array(count * 3);
     const mesh = new THREE.InstancedMesh(geom, leafMat, count);
-    mesh.customDepthMaterial = depthMat;
-    mesh.castShadow = true;
-    mesh.receiveShadow = true;
+    if (!isMobile) {
+      mesh.customDepthMaterial = depthMat;
+      mesh.castShadow = true;
+    } else {
+      mesh.castShadow = false;
+    }
+    mesh.receiveShadow = !isMobile;
 
     const dummy = new THREE.Object3D();
     for (let i = 0; i < count; i++) {
@@ -214,7 +208,6 @@ export function buildInstancedWindFoliage(scene, home) {
     return mesh;
   }
 
-  // Batch A: Site Courtyard Ornamental Grasses, Water-Pond Fronds, NW Planter & Swaying Street-Tree Canopy Leaves
   const siteSpecs = [];
   let k = 1;
   const pushCluster = (arr, cx, cy, cz, count, rad, scaleMin, scaleMax, droop, flex) => {
@@ -241,47 +234,35 @@ export function buildInstancedWindFoliage(scene, home) {
     }
   };
 
-  // Street verge & compound perimeter biophilic ornamental grasses + ferns
-  for (let gx = -16.5; gx <= 6.8; gx += 0.65) {
-    pushCluster(siteSpecs, gx, 0.52, -14.52, 7, 0.28, 0.55, 0.95, 0.35, 1.15);
+  // South front curbside planter bed ornamental grasses (X: -10.0..-3.8 & X: +5.5..+14.1, Z = +22.22)
+  const grassStep = isMobile ? 0.95 : 0.58;
+  const grassClusterCount = isMobile ? 4 : 7;
+  for (let gx = -9.9; gx <= -3.9; gx += grassStep) {
+    pushCluster(siteSpecs, gx, 0.92, 22.22, grassClusterCount, 0.24, 0.55, 0.92, 0.38, 1.15);
   }
-  for (let gz = -11.2; gz <= 13.8; gz += 0.75) {
-    if (gz > 1.2 && gz < 6.5) continue; // keep West Staircase gate clear!
-    pushCluster(siteSpecs, -19.42, 0.52, gz, 6, 0.26, 0.55, 0.92, 0.38, 1.15);
+  for (let gx = 5.6; gx <= 14.0; gx += grassStep) {
+    pushCluster(siteSpecs, gx, 0.92, 22.22, grassClusterCount, 0.24, 0.55, 0.92, 0.38, 1.15);
   }
-  // Lush tropical fronds framing the NE Water Fountain Monolith & NE Entrance
-  pushCluster(siteSpecs, -13.1, 0.75, -13.3, 28, 0.9, 0.8, 1.35, 0.55, 1.25);
-  pushCluster(siteSpecs, 7.1, 0.65, -13.5, 26, 0.85, 0.75, 1.3, 0.5, 1.25);
-  pushCluster(siteSpecs, -18.2, 1.55, -13.2, 34, 0.85, 0.85, 1.45, 0.55, 1.2);
-
-  // Breezy outer foliage leaves around all 7 street trees
+  // Street-tree animated outer canopy leaves
+  const treeLeafCount = isMobile ? 36 : 85;
   for (const [tx, tz, sc] of [
-    [-55, -50, 1.3],
-    [-25, -52, 1.15],
-    [5, -52, 1.35],
-    [32, -50, 1.2],
-    [-56, -12, 1.25],
-    [-56, 16, 1.3],
-    [32, 8, 1.15],
+    [-29, 6, 1.18],
+    [27, 10, 1.15],
+    [-52, 28, 1.28],
+    [48, 28, 1.28],
+    [-34, -14, 1.2],
+    [34, -12, 1.2],
+    [0, -38, 1.3],
   ]) {
-    pushCluster(siteSpecs, tx, 10.2 * sc, tz, 95, 4.9 * sc, 1.6 * sc, 2.5 * sc, 0.85, 1.35);
+    pushCluster(siteSpecs, tx, 10.0 * sc, tz, treeLeafCount, 4.6 * sc, 1.5 * sc, 2.4 * sc, 0.85, 1.3);
   }
   createInstancedBatch(siteSpecs, scene);
 
-  // Batch B: 1st-Floor Rectilinear Cantilever Balcony Planter Botanicals (aligned cleanly to X: -16.8..-4.5, Z: -14.7!)
+  // Subtle greenery in the Front Balcony planters
   const balconySpecs = [];
-  for (let bx = -16.6; bx <= -4.8; bx += 0.48) {
-    pushCluster(balconySpecs, bx, LEVELS.firstY + 0.95, -14.75, 7, 0.24, 0.62, 1.08, 1.75, 1.3);
-    pushCluster(balconySpecs, bx, LEVELS.firstY + 0.98, -14.65, 5, 0.22, 0.55, 0.92, 0.42, 1.05);
-  }
-  createInstancedBatch(balconySpecs, home.ceilings[0]);
-
-  // Batch C: Open Terrace Rectilinear North Parapet Planter Botanicals (aligned to X: -16.4..+4.2, Z: -12.25!)
-  const roofSpecs = [];
-  for (let rx = -16.2; rx <= 4.0; rx += 0.55) {
-    pushCluster(roofSpecs, rx, LEVELS.terraceY + 3.45, -12.3, 7, 0.24, 0.6, 1.05, 1.75, 1.4);
-  }
-  createInstancedBatch(roofSpecs, home.floors[2]);
+  pushCluster(balconySpecs, 4.35, LEVELS.firstY + 1.0, 20.35, isMobile ? 8 : 14, 0.38, 0.62, 0.98, 0.45, 1.1);
+  pushCluster(balconySpecs, 11.15, LEVELS.firstY + 1.1, 18.65, isMobile ? 10 : 18, 0.44, 0.68, 1.08, 0.48, 1.1);
+  createInstancedBatch(balconySpecs, home.floors[1]);
 
   return {
     update(elapsed) {
@@ -291,342 +272,12 @@ export function buildInstancedWindFoliage(scene, home) {
 }
 
 // ============================================================================
-// 3. FLOWMAP WATER: NORTH / NE BIOPHILIC CASCADING WATER RILL & LOTUS POND
+// 3. DEPTH-BUFFER SOFT PARTICLES (Sunlit Dust Motes & Pooja Incense Shimmer)
 // ============================================================================
-function createFlowAndRippleTextures(renderer) {
-  const maxAniso = renderer.capabilities.getMaxAnisotropy();
-
-  // 1) 2D RG Vector Flowmap Texture (R = +X flow, G = +Z swirl around stepping stones & fountain splash)
-  const FW = 128, FH = 64;
-  const flowData = new Uint8Array(FW * FH * 4);
-  const stones = [
-    [0.34, 0.5],
-    [0.64, 0.48],
-    [0.86, 0.52],
-  ];
-  for (let y = 0; y < FH; y++) {
-    for (let x = 0; x < FW; x++) {
-      const u = x / FW;
-      const v = y / FH;
-      // Primary current flows Eastward (+U) from West waterfall weir (u=0.05) toward auspicious North-East (u=1.0)!
-      let vx = 0.65 + (1.0 - Math.min(1.0, u * 1.4)) * 0.35;
-      let vz = Math.sin(u * 12.0) * 0.14;
-
-      // Radial splash outflow near West waterfall drop (u = 0.06, v = 0.5)
-      const dx0 = u - 0.06;
-      const dv0 = v - 0.5;
-      const d0 = Math.hypot(dx0, dv0) + 0.03;
-      if (d0 < 0.22) {
-        const push = (0.22 - d0) / 0.22;
-        vx += (dx0 / d0) * push * 0.65;
-        vz += (dv0 / d0) * push * 0.75;
-      }
-
-      // Smoothly deflect current around lotus clusters / stepping islands!
-      for (const [su, sv] of stones) {
-        const du = u - su;
-        const dv = (v - sv) * 0.55;
-        const dist = Math.hypot(du, dv);
-        if (dist < 0.14 && dist > 0.001) {
-          const deflect = (0.14 - dist) / 0.14;
-          vz += (dv >= 0 ? 1 : -1) * deflect * 0.72;
-          vx *= 1.0 - deflect * 0.35;
-        }
-      }
-
-      // Keep water glancing parallel along North/South basin curbs
-      vz -= (v - 0.5) * 0.32;
-
-      const encX = THREE.MathUtils.clamp(Math.round((vx * 0.45 + 0.5) * 255), 0, 255);
-      const encZ = THREE.MathUtils.clamp(Math.round((vz * 0.45 + 0.5) * 255), 0, 255);
-      const idx = (y * FW + x) * 4;
-      flowData[idx] = encX;
-      flowData[idx + 1] = encZ;
-      flowData[idx + 2] = 128;
-      flowData[idx + 3] = 255;
-    }
+export function buildSoftParticles(scene, _home, depthTexture, { isMobile = false } = {}) {
+  if (isMobile || !depthTexture) {
+    return { update() {} };
   }
-  const flowTex = new THREE.DataTexture(flowData, FW, FH, THREE.RGBAFormat);
-  flowTex.wrapS = THREE.ClampToEdgeWrapping;
-  flowTex.wrapT = THREE.ClampToEdgeWrapping;
-  flowTex.magFilter = THREE.LinearFilter;
-  flowTex.minFilter = THREE.LinearFilter;
-  flowTex.needsUpdate = true;
-
-  // 2) Tileable Multi-Wave Sobel Ripple Normal + Height Map (RGB = tangent normal, A = wave crest height)
-  const NW = 256, NH = 256;
-  const hField = new Float32Array(NW * NH);
-  for (let y = 0; y < NH; y++) {
-    for (let x = 0; x < NW; x++) {
-      const u = (x / NW) * Math.PI * 2;
-      const v = (y / NH) * Math.PI * 2;
-      const h =
-        Math.sin(u * 3.0 + v * 1.0) * 0.32 +
-        Math.cos(u * 2.0 - v * 4.0) * 0.28 +
-        Math.sin(u * 7.0 + v * 5.0) * 0.18 +
-        Math.cos(u * 11.0 - v * 9.0) * 0.12 +
-        Math.sin(u * 16.0 + v * 13.0) * 0.1;
-      hField[y * NW + x] = h * 0.5 + 0.5;
-    }
-  }
-  const ripData = new Uint8Array(NW * NH * 4);
-  const sampleH = (x, y) => hField[((y + NH) % NH) * NW + ((x + NW) % NW)];
-  for (let y = 0; y < NH; y++) {
-    for (let x = 0; x < NW; x++) {
-      const dX = sampleH(x + 1, y) - sampleH(x - 1, y);
-      const dY = sampleH(x, y + 1) - sampleH(x, y - 1);
-      let nx = -dX * 3.6;
-      let ny = -dY * 3.6;
-      let nz = 1.0;
-      const inv = 1.0 / Math.hypot(nx, ny, nz);
-      const idx = (y * NW + x) * 4;
-      ripData[idx] = Math.round((nx * inv * 0.5 + 0.5) * 255);
-      ripData[idx + 1] = Math.round((ny * inv * 0.5 + 0.5) * 255);
-      ripData[idx + 2] = Math.round((nz * inv * 0.5 + 0.5) * 255);
-      ripData[idx + 3] = Math.round(THREE.MathUtils.clamp(sampleH(x, y), 0, 1) * 255);
-    }
-  }
-  const rippleTex = new THREE.DataTexture(ripData, NW, NH, THREE.RGBAFormat);
-  rippleTex.wrapS = THREE.RepeatWrapping;
-  rippleTex.wrapT = THREE.RepeatWrapping;
-  rippleTex.magFilter = THREE.LinearFilter;
-  rippleTex.minFilter = THREE.LinearMipmapLinearFilter;
-  rippleTex.generateMipmaps = true;
-  rippleTex.anisotropy = maxAniso;
-  rippleTex.needsUpdate = true;
-
-  return { flowTex, rippleTex };
-}
-
-export function buildFlowmapWaterPond(scene, renderer, mats) {
-  const pondGroup = new THREE.Group();
-  const { flowTex, rippleTex } = createFlowAndRippleTextures(renderer);
-
-  // Location: North-to-North-East Biophilic Courtyard Reflecting Water Rill (X: -12.6..+6.8, Z: -14.35..-12.55)
-  // Visible immediately in NW Hero Elevation AND through the Ground Floor Panoramic North Windows!
-  const cx = -2.9;
-  const cz = -13.46;
-  const lenX = 19.2;
-  const widZ = 1.78;
-  const baseY = 0.5;
-
-  // Sculpted Travertine Pond CurbWalls & Submerged Slate Basin Bed
-  pondGroup.add(boxMesh(lenX + 0.5, 0.62, 0.24, mats.romanTravertine, cx, baseY + 0.31, cz - widZ * 0.5 - 0.1, 2));
-  pondGroup.add(boxMesh(lenX + 0.5, 0.62, 0.24, mats.romanTravertine, cx, baseY + 0.31, cz + widZ * 0.5 + 0.1, 2));
-  pondGroup.add(boxMesh(0.26, 0.62, widZ + 0.44, mats.romanTravertine, cx + lenX * 0.5 + 0.12, baseY + 0.31, cz, 2));
-  pondGroup.add(boxMesh(lenX, 0.08, widZ, mats.kadappaFloor, cx, baseY + 0.05, cz, 2.5, false, true));
-
-  // Sculpted Chiseled-Travertine Waterfall Spill-Weir Monolith at West End (X = -12.45)
-  const weirMat = mats.chiseledTravertine || mats.romanTravertine;
-  const weirGeom = new THREE.BoxGeometry(0.95, 2.35, 1.85, 8, 16, 12);
-  const weir = new THREE.Mesh(weirGeom, weirMat);
-  weir.position.set(cx - lenX * 0.5 + 0.2, baseY + 1.175, cz);
-  weir.castShadow = true;
-  weir.receiveShadow = true;
-  pondGroup.add(weir);
-  // Champagne-Bronze Water-Blade Spout Lip
-  pondGroup.add(boxMesh(0.55, 0.08, 1.15, mats.champagneBronze, cx - lenX * 0.5 + 0.72, baseY + 1.92, cz, 1));
-
-  // Underwater Warm HDR LED Uplight Bars (bloom softly through the flowing water!)
-  for (const lx of [-10.8, -5.2, 0.4, 5.2]) {
-    pondGroup.add(boxMesh(0.65, 0.06, 0.18, mats.ledCoveStrip, lx, baseY + 0.1, cz, 1, false));
-  }
-
-  // Submerged Smooth River Pebbles + Floating Biophilic Lotus Lily Pads & Pink Lotus Blooms
-  for (let i = 0; i < 36; i++) {
-    const px = cx - lenX * 0.44 + seeded(i * 3.1) * (lenX * 0.88);
-    const pz = cz + (seeded(i * 7.3) - 0.5) * (widZ - 0.34);
-    const peb = new THREE.Mesh(
-      new THREE.SphereGeometry(0.11 + seeded(i * 5.7) * 0.09, 10, 8),
-      i % 2 === 0 ? mats.romanTravertine : mats.concrete
-    );
-    peb.scale.set(1.3, 0.52, 1.0);
-    peb.position.set(px, baseY + 0.11, pz);
-    pondGroup.add(peb);
-  }
-  for (const [lx, lz, sc] of [
-    [-6.2, cz - 0.25, 1.0],
-    [-5.6, cz + 0.28, 0.82],
-    [0.2, cz + 0.2, 1.05],
-    [0.85, cz - 0.26, 0.78],
-    [4.8, cz - 0.12, 0.95],
-  ]) {
-    const pad = new THREE.Mesh(
-      new THREE.CylinderGeometry(0.36 * sc, 0.36 * sc, 0.025, 18, 1, false, 0.25, Math.PI * 1.88),
-      mats.foliageLight
-    );
-    pad.position.set(lx, baseY + 0.545, lz);
-    pondGroup.add(pad);
-    if (sc >= 0.95) {
-      const lotus = new THREE.Mesh(new THREE.DodecahedronGeometry(0.14 * sc, 0), mats.bougainvillea);
-      lotus.scale.set(1.2, 0.8, 1.2);
-      lotus.position.set(lx, baseY + 0.61, lz);
-      pondGroup.add(lotus);
-    }
-  }
-
-  // Dual-Phase 2D Vector Flowmap Water ShaderMaterial!
-  const waterUniforms = {
-    uTime: { value: 0 },
-    uFlowMap: { value: flowTex },
-    uRippleMap: { value: rippleTex },
-    uSunDir: { value: new THREE.Vector3(-0.6, 0.5, 0.5).normalize() },
-    uSunColor: { value: new THREE.Color(0xffdfad) },
-    uSkyColor: { value: new THREE.Color(0x9ad0f5) },
-    uDeepColor: { value: new THREE.Color(0x0b3b3c) },
-    uShallowColor: { value: new THREE.Color(0x1f7d75) },
-  };
-
-  const flowmapWaterMat = new THREE.ShaderMaterial({
-    transparent: true,
-    uniforms: waterUniforms,
-    vertexShader: /* glsl */ `
-      uniform float uTime;
-      varying vec2 vUv;
-      varying vec3 vWorldPos;
-
-      void main() {
-        vUv = uv;
-        vec3 pos = position;
-        // Subtle live surface ripple displacement strongest near West waterfall splash (uv.x -> 0)
-        float splashAmp = mix(0.032, 0.01, smoothstep(0.0, 0.45, uv.x));
-        pos.z += (sin(pos.x * 4.5 - uTime * 3.8) * 0.6 + cos(pos.y * 7.0 + uTime * 3.1) * 0.4) * splashAmp;
-        vec4 wp = modelMatrix * vec4(pos, 1.0);
-        vWorldPos = wp.xyz;
-        gl_Position = projectionMatrix * viewMatrix * wp;
-      }
-    `,
-    fragmentShader: /* glsl */ `
-      uniform float uTime;
-      uniform sampler2D uFlowMap;
-      uniform sampler2D uRippleMap;
-      uniform vec3 uSunDir;
-      uniform vec3 uSunColor;
-      uniform vec3 uSkyColor;
-      uniform vec3 uDeepColor;
-      uniform vec3 uShallowColor;
-
-      varying vec2 vUv;
-      varying vec3 vWorldPos;
-
-      void main() {
-        // Sample 2D directional current from Flowmap
-        vec2 flowVec = (texture2D(uFlowMap, vUv).rg - 0.5) * 2.0;
-        float flowSpeed = 0.42;
-        float flowDistortion = 0.34;
-
-        // Dual-phase ping-pong advection (never stretches infinitely or pops!)
-        float phase0 = fract(uTime * flowSpeed);
-        float phase1 = fract(uTime * flowSpeed + 0.5);
-        float flowLerp = abs((0.5 - phase0) / 0.5);
-
-        vec2 tiledUv = vec2(vUv.x * 8.5, vUv.y * 1.4);
-        vec4 rip0 = texture2D(uRippleMap, tiledUv - flowVec * phase0 * flowDistortion);
-        vec4 rip1 = texture2D(uRippleMap, tiledUv - flowVec * phase1 * flowDistortion + vec2(0.37, 0.23));
-        vec4 rip = mix(rip0, rip1, flowLerp);
-
-        vec3 nLocal = normalize(vec3((rip.xy * 2.0 - 1.0) * 0.72, 1.0));
-        vec3 worldNormal = normalize(vec3(nLocal.x, nLocal.z, nLocal.y));
-
-        vec3 viewDir = normalize(cameraPosition - vWorldPos);
-        float fresnel = pow(1.0 - max(dot(viewDir, worldNormal), 0.0), 3.5);
-        fresnel = clamp(0.08 + fresnel * 0.88, 0.0, 1.0);
-
-        // Animated bottom sunlight caustics shimmering through flowing water
-        vec2 cUv = tiledUv * 1.8 - flowVec * uTime * 0.28 + worldNormal.xz * 0.35;
-        float caust = pow(texture2D(uRippleMap, cUv).a, 3.2) * 1.45;
-
-        // Edge & waterfall splash aerated white foam
-        float weirDist = length(vec2((vUv.x - 0.045) * 3.2, vUv.y - 0.5));
-        float splashFoam = smoothstep(0.46, 0.06, weirDist) * (0.55 + 0.45 * rip.a);
-        float curbFoam = smoothstep(0.07, 0.0, min(vUv.y, 1.0 - vUv.y)) * 0.28 * rip.a;
-        float foam = clamp(splashFoam + curbFoam, 0.0, 1.0);
-
-        // Specular sun glint across advected ripples
-        vec3 halfVec = normalize(uSunDir + viewDir);
-        float spec = pow(max(dot(worldNormal, halfVec), 0.0), 96.0) * 2.4;
-
-        vec3 waterBody = mix(uDeepColor, uShallowColor, 0.45 + 0.35 * rip.a) + uSunColor * caust * 0.32;
-        vec3 reflCol = mix(uSkyColor * 0.72, uSunColor * 0.9, 0.25);
-        vec3 finalCol = mix(waterBody, reflCol, fresnel) + uSunColor * spec;
-        finalCol = mix(finalCol, vec3(0.94, 0.97, 0.99), foam * 0.82);
-
-        float alpha = clamp(0.8 + fresnel * 0.16 + foam * 0.2, 0.0, 0.98);
-        gl_FragColor = vec4(finalCol, alpha);
-        #include <tonemapping_fragment>
-        #include <colorspace_fragment>
-      }
-    `,
-  });
-
-  const waterSurface = new THREE.Mesh(new THREE.PlaneGeometry(lenX, widZ, 72, 16), flowmapWaterMat);
-  waterSurface.rotation.x = -Math.PI / 2;
-  waterSurface.position.set(cx, baseY + 0.53, cz);
-  waterSurface.userData.noAO = true;
-  pondGroup.add(waterSurface);
-
-  // Shimmering Vertical Waterfall Curtain Sheet pouring from Bronze Blade into Pond!
-  const waterfallMat = new THREE.ShaderMaterial({
-    transparent: true,
-    side: THREE.DoubleSide,
-    depthWrite: false,
-    uniforms: {
-      uTime: waterUniforms.uTime,
-      uRippleMap: { value: rippleTex },
-      uSkyColor: waterUniforms.uSkyColor,
-    },
-    vertexShader: /* glsl */ `
-      varying vec2 vUv;
-      void main() {
-        vUv = uv;
-        vec3 pos = position;
-        // Parabolic forward curve of falling water curtain
-        float drop = 1.0 - uv.y;
-        pos.z += drop * drop * 0.28;
-        gl_Position = projectionMatrix * modelViewMatrix * vec4(pos, 1.0);
-      }
-    `,
-    fragmentShader: /* glsl */ `
-      uniform float uTime;
-      uniform sampler2D uRippleMap;
-      uniform vec3 uSkyColor;
-      varying vec2 vUv;
-      void main() {
-        vec2 fUv = vec2(vUv.x * 2.2, vUv.y * 1.6 + uTime * 2.4);
-        float streak = texture2D(uRippleMap, fUv).a;
-        float streak2 = texture2D(uRippleMap, fUv * 1.7 + vec2(0.3, uTime * 1.3)).a;
-        float foamBottom = smoothstep(0.32, 0.0, vUv.y);
-        vec3 col = mix(uSkyColor * 0.85, vec3(0.96, 0.99, 1.0), clamp(streak * 0.65 + foamBottom * 0.75, 0.0, 1.0));
-        float edgeFade = smoothstep(0.0, 0.1, vUv.x) * smoothstep(1.0, 0.9, vUv.x);
-        float alpha = clamp(0.45 + streak * 0.35 + streak2 * 0.2 + foamBottom * 0.35, 0.0, 0.92) * edgeFade;
-        gl_FragColor = vec4(col, alpha);
-        #include <tonemapping_fragment>
-        #include <colorspace_fragment>
-      }
-    `,
-  });
-  const waterfallSheet = new THREE.Mesh(new THREE.PlaneGeometry(1.02, 1.4, 8, 16), waterfallMat);
-  waterfallSheet.rotation.y = Math.PI / 2;
-  waterfallSheet.position.set(cx - lenX * 0.5 + 0.92, baseY + 1.22, cz);
-  waterfallSheet.userData.noAO = true;
-  pondGroup.add(waterfallSheet);
-
-  scene.add(pondGroup);
-
-  return {
-    update(elapsed, sunDir, isNight) {
-      waterUniforms.uTime.value = elapsed;
-      if (sunDir) waterUniforms.uSunDir.value.copy(sunDir);
-      waterUniforms.uSkyColor.value.setHex(isNight ? 0x243854 : 0x9cd2f7);
-      waterUniforms.uSunColor.value.setHex(isNight ? 0xffc878 : 0xffe4b8);
-    },
-  };
-}
-
-// ============================================================================
-// 4. DEPTH-BUFFER SOFT PARTICLES (Waterfall Mist, Sunlit Dust Motes & Pooja Wisps)
-// ============================================================================
-export function buildSoftParticles(scene, home, depthTexture) {
   const particleUniforms = {
     uTime: { value: 0 },
     uDepthTex: { value: depthTexture },
@@ -643,9 +294,9 @@ export function buildSoftParticles(scene, home, depthTexture) {
     blending: THREE.AdditiveBlending,
     uniforms: particleUniforms,
     vertexShader: /* glsl */ `
-      attribute vec4 aMeta; // x: phase, y: speed, z: pointSize, w: softFadeRange
+      attribute vec4 aMeta;
       attribute vec3 aColor;
-      attribute float aKind; // 0 = sunlit dust mote, 1 = waterfall mist plume, 2 = pooja incense wisp
+      attribute float aKind;
 
       uniform float uTime;
       uniform float uPixelRatio;
@@ -661,33 +312,24 @@ export function buildSoftParticles(scene, home, depthTexture) {
         float spd = aMeta.y;
 
         if (aKind < 0.5) {
-          // Lazy floating golden sunlight dust motes
-          pos.x += sin(uTime * 0.38 * spd + ph) * 0.85;
-          pos.y += sin(uTime * 0.26 * spd + ph * 1.4) * 0.55;
-          pos.z += cos(uTime * 0.33 * spd + ph * 0.8) * 0.85;
-          vAlpha = 0.36 + 0.22 * sin(uTime * 1.4 + ph);
-        } else if (aKind < 1.5) {
-          // NE Waterfall splash mist rising & drifting Eastward along water rill
-          float life = fract(uTime * 0.48 * spd + aMeta.x);
-          pos.x += life * 1.85;
-          pos.y += sin(life * 3.14159) * 0.95 + life * 0.45;
-          pos.z += sin(uTime * 1.8 + ph) * 0.35 * life;
-          vAlpha = sin(life * 3.14159) * 0.44;
+          pos.x += sin(uTime * 0.36 * spd + ph) * 0.75;
+          pos.y += sin(uTime * 0.24 * spd + ph * 1.4) * 0.5;
+          pos.z += cos(uTime * 0.31 * spd + ph * 0.8) * 0.75;
+          vAlpha = 0.28 + 0.18 * sin(uTime * 1.3 + ph);
         } else {
-          // Pooja Mandir warm sacred incense / diya shimmer wisps rising gently
-          float life = fract(uTime * 0.28 * spd + aMeta.x);
-          pos.y += life * 2.4;
-          pos.x += sin(life * 5.0 + ph) * 0.22 * life;
-          pos.z += cos(life * 4.2 + ph) * 0.22 * life;
-          vAlpha = sin(life * 3.14159) * 0.4;
+          float life = fract(uTime * 0.26 * spd + aMeta.x);
+          pos.y += life * 2.2;
+          pos.x += sin(life * 5.0 + ph) * 0.2 * life;
+          pos.z += cos(life * 4.2 + ph) * 0.2 * life;
+          vAlpha = sin(life * 3.14159) * 0.36;
         }
 
         vec4 mvPosition = modelViewMatrix * vec4(pos, 1.0);
-        vViewZ = mvPosition.z; // negative in view space in front of camera
+        vViewZ = mvPosition.z;
         vSoftRange = aMeta.w;
         vColor = aColor;
 
-        gl_PointSize = clamp((aMeta.z * uPixelRatio * 260.0) / max(-mvPosition.z, 0.5), 2.0, 96.0);
+        gl_PointSize = clamp((aMeta.z * uPixelRatio * 240.0) / max(-mvPosition.z, 0.5), 2.0, 84.0);
         gl_Position = projectionMatrix * mvPosition;
       }
     `,
@@ -706,21 +348,16 @@ export function buildSoftParticles(scene, home, depthTexture) {
       varying float vSoftRange;
 
       void main() {
-        // Soft radial Gaussian particle sprite (zero square quad edges)
         vec2 p = gl_PointCoord * 2.0 - 1.0;
         float r2 = dot(p, p);
         if (r2 > 1.0) discard;
         float radial = pow(1.0 - r2, 2.2);
 
-        // Depth-buffer soft particle intersection fade!
         vec2 screenUV = clamp(gl_FragCoord.xy / uResolution, 0.001, 0.999);
         float rawSceneDepth = texture2D(uDepthTex, screenUV).x;
         float sceneViewZ = perspectiveDepthToViewZ(rawSceneDepth, uCameraNear, uCameraFar);
-        // Both vViewZ and sceneViewZ are negative; scene is behind particle when sceneViewZ < vViewZ
         float depthDiff = vViewZ - sceneViewZ;
         float softFade = smoothstep(0.0, vSoftRange, depthDiff);
-
-        // Also gently fade when very close to camera lens
         float nearLensFade = smoothstep(0.4, 2.2, -vViewZ);
 
         float finalAlpha = radial * vAlpha * softFade * nearLensFade * uSunIntensity;
@@ -747,45 +384,13 @@ export function buildSoftParticles(scene, home, depthTexture) {
     kinds.push(kind);
   };
 
-  // 1) 75 Waterfall Mist & Cool Spray Soft Particles at NE Water Rill Cascade (X = -11.7, Y = 0.95, Z = -13.46)
-  for (let i = 0; i < 75; i++) {
+  // Ground Floor Large Open Hall (X: -11..+11, Z: -7..+16)
+  for (let i = 0; i < 110; i++) {
     addParticle(
-      -11.75 + (seeded(i * 2.1) - 0.5) * 0.45,
-      0.92 + seeded(i * 4.3) * 0.35,
-      -13.46 + (seeded(i * 6.7) - 0.5) * 1.05,
-      1.15 + seeded(i * 8.1) * 0.85,
-      1.15,
-      0.78,
-      0.91,
-      0.98,
-      1,
-      1.05
-    );
-  }
-
-  // 2) 150 Sunlit Floating Golden Dust Motes in Ground 715 sq.ft. Hall + Curved NW Corner + Outside Stairs
-  for (let i = 0; i < 150; i++) {
-    addParticle(
-      -15.5 + seeded(i * 3.7) * 26.0,
-      LEVELS.groundY + 1.4 + seeded(i * 5.3) * 7.8,
-      -11.0 + seeded(i * 7.9) * 21.0,
-      0.22 + seeded(i * 9.1) * 0.24,
-      1.35,
-      1.0,
-      0.84,
-      0.56,
-      0,
-      0.9
-    );
-  }
-
-  // 3) 140 Sunlit Floating Golden Dust Motes across 1st-Floor 2BHK Living, Balcony & Bedrooms
-  for (let i = 0; i < 140; i++) {
-    addParticle(
-      -16.0 + seeded((i + 200) * 3.3) * 31.0,
-      LEVELS.firstY + 1.5 + seeded((i + 200) * 5.9) * 7.6,
-      -13.5 + seeded((i + 200) * 7.1) * 24.0,
-      0.22 + seeded((i + 200) * 8.7) * 0.22,
+      -10.5 + seeded(i * 3.7) * 21.0,
+      LEVELS.groundY + 1.5 + seeded(i * 5.3) * 7.5,
+      -7.0 + seeded(i * 7.9) * 22.5,
+      0.2 + seeded(i * 9.1) * 0.2,
       1.35,
       1.0,
       0.85,
@@ -795,19 +400,35 @@ export function buildSoftParticles(scene, home, depthTexture) {
     );
   }
 
-  // 4) 35 Warm Sacred Incense / Diya Shimmer Soft Particles in 1st-Floor NE Pooja Zone
-  for (let i = 0; i < 35; i++) {
+  // First Floor Living, Dining & Bedrooms (X: -11..+11, Z: -15..+16)
+  for (let i = 0; i < 120; i++) {
     addParticle(
-      5.05 + (seeded(i * 4.7) - 0.5) * 0.45,
+      -11.0 + seeded((i + 200) * 3.3) * 22.0,
+      LEVELS.firstY + 1.5 + seeded((i + 200) * 5.9) * 7.5,
+      -15.0 + seeded((i + 200) * 7.1) * 30.5,
+      0.2 + seeded((i + 200) * 8.7) * 0.2,
+      1.35,
+      1.0,
+      0.86,
+      0.6,
+      0,
+      0.82
+    );
+  }
+
+  // Pooja Room warm diya incense wisps (X = +10.8, Z = -4.5)
+  for (let i = 0; i < 26; i++) {
+    addParticle(
+      10.85 + (seeded(i * 4.7) - 0.5) * 0.4,
       LEVELS.firstY + 2.95,
-      -10.3 + (seeded(i * 6.3) - 0.5) * 1.6,
-      0.72 + seeded(i * 2.9) * 0.48,
+      -4.5 + (seeded(i * 6.3) - 0.5) * 1.4,
+      0.65 + seeded(i * 2.9) * 0.45,
       0.85,
       1.0,
       0.76,
       0.46,
       2,
-      0.95
+      0.9
     );
   }
 
@@ -832,15 +453,18 @@ export function buildSoftParticles(scene, home, depthTexture) {
       particleUniforms.uPixelRatio.value = renderer.getPixelRatio();
       particleUniforms.uCameraNear.value = camera.near;
       particleUniforms.uCameraFar.value = camera.far;
-      particleUniforms.uSunIntensity.value = isNight ? 0.55 : 1.0;
+      particleUniforms.uSunIntensity.value = isNight ? 0.5 : 1.0;
     },
   };
 }
 
 // ============================================================================
-// 5. VOLUMETRIC GOD RAYS (3D Interior Sunbeam Shafts + Screen-Space Radial Pass)
+// 4. VOLUMETRIC GOD RAYS (Aligned to South & East Windows of 25' x 35' Home)
 // ============================================================================
-export function buildVolumetricGodRays(scene, home, depthTexture) {
+export function buildVolumetricGodRays(_scene, home, depthTexture, { isMobile = false } = {}) {
+  if (isMobile || !depthTexture) {
+    return { update() {} };
+  }
   const beamUniforms = {
     uTime: { value: 0 },
     uDepthTex: { value: depthTexture },
@@ -848,7 +472,7 @@ export function buildVolumetricGodRays(scene, home, depthTexture) {
     uCameraNear: { value: 0.2 },
     uCameraFar: { value: 450.0 },
     uBeamColor: { value: new THREE.Color(0xffd596) },
-    uBeamOpacity: { value: 0.13 },
+    uBeamOpacity: { value: 0.12 },
   };
 
   const beamMat = new THREE.ShaderMaterial({
@@ -893,18 +517,12 @@ export function buildVolumetricGodRays(scene, home, depthTexture) {
       varying vec3 vWorldPos;
 
       void main() {
-        // View-space Fresnel silhouette softening so light shafts have zero hard polygon edges!
         float ndv = abs(dot(normalize(vViewNormal), normalize(vViewDir)));
         float edgeSoft = pow(ndv, 1.85);
-
-        // Axial fade from bright window aperture (vUv.y = 1) down to floor scatter (vUv.y = 0)
         float lengthFade = smoothstep(0.0, 0.25, vUv.y) * (0.35 + 0.65 * vUv.y);
-
-        // Subtle drifting atmospheric dust streaks inside the volumetric shaft
         float dust = 0.78 + 0.22 * sin(vWorldPos.x * 1.9 + vWorldPos.y * 1.3 - uTime * 0.55)
                                  * cos(vWorldPos.z * 2.1 + uTime * 0.42);
 
-        // Depth-buffer soft intersection fade against floors, walls & furniture!
         vec2 screenUV = clamp(gl_FragCoord.xy / uResolution, 0.001, 0.999);
         float rawDepth = texture2D(uDepthTex, screenUV).x;
         float sceneViewZ = perspectiveDepthToViewZ(rawDepth, uCameraNear, uCameraFar);
@@ -921,8 +539,7 @@ export function buildVolumetricGodRays(scene, home, depthTexture) {
     `,
   });
 
-  // Open-ended tapered volumetric shaft cylinder anchored at top aperture (y = 0 -> -1 along local -Y)
-  const shaftGeom = new THREE.CylinderGeometry(1.0, 1.65, 1.0, 24, 1, true);
+  const shaftGeom = new THREE.CylinderGeometry(1.0, 1.6, 1.0, 24, 1, true);
   shaftGeom.translate(0, -0.5, 0);
 
   const shafts = [];
@@ -938,15 +555,13 @@ export function buildVolumetricGodRays(scene, home, depthTexture) {
     shafts.push(holder);
   }
 
-  // Ground Floor Volumetric Shafts (Curved NW Corner Glass, North Panoramic Window & Outside Slatted Stairs)
-  addSunShaft(home.floors[0], -14.8, LEVELS.groundY + 8.2, -9.8, 2.2, 1.8, 10.5);
-  addSunShaft(home.floors[0], -6.2, LEVELS.groundY + 8.4, -11.6, 2.8, 1.5, 10.5);
-  addSunShaft(home.floors[0], -16.8, LEVELS.groundY + 8.4, 7.6, 1.1, 2.4, 9.5);
+  // Ground Floor South & East Window Sun Shafts
+  addSunShaft(home.floors[0], 7.4, LEVELS.groundY + 7.6, 16.4, 2.0, 1.4, 10.0);
+  addSunShaft(home.floors[0], 11.4, LEVELS.groundY + 8.0, -1.5, 1.4, 2.2, 10.0);
 
-  // 1st-Floor 2BHK Volumetric Shafts (Curved NW Corner Window & North Panoramic Window)
-  addSunShaft(home.floors[1], -14.8, LEVELS.firstY + 8.4, -9.8, 2.3, 1.8, 10.5);
-  addSunShaft(home.floors[1], -3.2, LEVELS.firstY + 8.4, -11.6, 2.6, 1.5, 10.5);
-  addSunShaft(home.floors[1], -16.8, LEVELS.firstY + 8.4, 6.8, 1.1, 2.4, 9.5);
+  // First Floor South Balcony Glass & Bedroom 2 South Window Sun Shafts
+  addSunShaft(home.floors[1], 7.2, LEVELS.firstY + 8.0, 16.4, 2.2, 1.5, 10.0);
+  addSunShaft(home.floors[1], -6.4, LEVELS.firstY + 8.0, 16.4, 1.8, 1.4, 10.0);
 
   const downVec = new THREE.Vector3(0, -1, 0);
   const rayDir = new THREE.Vector3();
@@ -967,12 +582,10 @@ export function buildVolumetricGodRays(scene, home, depthTexture) {
       }
 
       beamUniforms.uBeamColor.value.setHex(isGolden ? 0xffc97d : 0xfff0d4);
-      beamUniforms.uBeamOpacity.value = isGolden ? 0.145 : 0.085;
+      beamUniforms.uBeamOpacity.value = isGolden ? 0.13 : 0.075;
 
-      // Aim every 3D volumetric shaft dynamically along the live incoming solar ray direction!
       rayDir.copy(sunDir).negate();
-      // Keep beams slanting inward/downward realistically inside rooms
-      rayDir.y = Math.min(-0.42, rayDir.y);
+      rayDir.y = Math.min(-0.45, rayDir.y);
       rayDir.normalize();
       qTemp.setFromUnitVectors(downVec, rayDir);
       for (const s of shafts) {
@@ -982,7 +595,6 @@ export function buildVolumetricGodRays(scene, home, depthTexture) {
   };
 }
 
-// Post-Processing 44-Tap Screen-Space Radial Volumetric God-Rays Pass!
 export function createScreenSpaceGodRaysPass(depthTexture) {
   const GodRaysShader = {
     uniforms: {
@@ -990,7 +602,7 @@ export function createScreenSpaceGodRaysPass(depthTexture) {
       tDepth: { value: depthTexture },
       uSunScreenPos: { value: new THREE.Vector2(0.5, 0.75) },
       uSunColor: { value: new THREE.Color(0xffcf88) },
-      uIntensity: { value: 0.28 },
+      uIntensity: { value: 0.26 },
       uAspect: { value: 1.77 },
     },
     vertexShader: /* glsl */ `
@@ -1026,7 +638,6 @@ export function createScreenSpaceGodRaysPass(depthTexture) {
           sampleUv -= delta;
           vec2 clampedUv = clamp(sampleUv, 0.002, 0.998);
           float d = texture2D(tDepth, clampedUv).x;
-          // Sky background pixels (d >= 0.9992) act as primary volumetric sun-shaft emitters!
           float isSky = smoothstep(0.9988, 0.9998, d);
           vec2 sunOff = (clampedUv - uSunScreenPos) * vec2(uAspect, 1.0);
           float sunCorona = exp(-dot(sunOff, sunOff) * 3.2);
@@ -1054,7 +665,7 @@ export function createScreenSpaceGodRaysPass(depthTexture) {
       return;
     }
     camera.getWorldDirection(camDirTemp);
-    const facing = camDirTemp.dot(sunDir); // -1..+1
+    const facing = camDirTemp.dot(sunDir);
     const facingWeight = THREE.MathUtils.smoothstep(facing, -0.15, 0.65);
     if (facingWeight <= 0.002) {
       pass.uniforms.uIntensity.value = 0.0;
@@ -1066,7 +677,7 @@ export function createScreenSpaceGodRaysPass(depthTexture) {
     pass.uniforms.uSunScreenPos.value.set(sunWorldTemp.x * 0.5 + 0.5, sunWorldTemp.y * 0.5 + 0.5);
     pass.uniforms.uAspect.value = camera.aspect;
     pass.uniforms.uSunColor.value.setHex(isGolden ? 0xffc67a : 0xfff1d6);
-    pass.uniforms.uIntensity.value = (isGolden ? 0.42 : 0.24) * facingWeight;
+    pass.uniforms.uIntensity.value = (isGolden ? 0.38 : 0.22) * facingWeight;
   };
 
   return pass;

@@ -1,10 +1,16 @@
 import * as THREE from "three";
 
-// World-space UV BoxGeometry with adaptive subdivisions for vertex displacement & triplanar relief!
+export const IS_MOBILE_GPU =
+  typeof window !== "undefined" &&
+  (window.matchMedia("(max-width: 960px)").matches ||
+    window.matchMedia("(pointer: coarse)").matches ||
+    (typeof navigator !== "undefined" && navigator.hardwareConcurrency && navigator.hardwareConcurrency <= 4));
+
+// World-space UV BoxGeometry: 1x1x1 segments on mobile (80% fewer triangles), adaptive subdivisions on desktop
 export function worldBoxGeometry(w, h, d, scaleU = 4.0, scaleV = scaleU) {
-  const sx = Math.min(10, Math.max(1, Math.round(w / 3.0)));
-  const sy = Math.min(8, Math.max(1, Math.round(h / 2.8)));
-  const sz = Math.min(10, Math.max(1, Math.round(d / 3.0)));
+  const sx = IS_MOBILE_GPU ? 1 : Math.min(5, Math.max(1, Math.round(w / 4.0)));
+  const sy = IS_MOBILE_GPU ? 1 : Math.min(4, Math.max(1, Math.round(h / 3.5)));
+  const sz = IS_MOBILE_GPU ? 1 : Math.min(5, Math.max(1, Math.round(d / 4.0)));
   const geom = new THREE.BoxGeometry(w, h, d, sx, sy, sz);
   const pos = geom.attributes.position;
   const norm = geom.attributes.normal;
@@ -107,12 +113,13 @@ function heightToNormalTex(heightCanvas, strength = 2.5, maxAniso = 8) {
   return toTex(nc, false, maxAniso, true);
 }
 
-export function createMaterialLibrary(renderer) {
-  const maxAniso = renderer.capabilities.getMaxAnisotropy();
+export function createMaterialLibrary(renderer, { isMobile = IS_MOBILE_GPU } = {}) {
+  const maxAniso = Math.min(renderer.capabilities.getMaxAnisotropy(), isMobile ? 2 : 8);
+  const TEX_SZ = isMobile ? 256 : 512;
 
   // 1. TACTILE HAND-MOLDED KILN TERRACOTTA BRICK (Deep mortar grooves + pitted clay pores)
   const brickMaps = (() => {
-    const W = 512, H = 512;
+    const W = TEX_SZ, H = TEX_SZ;
     const [colC, col] = makeCanvas(W, H);
     const [hgtC, hgt] = makeCanvas(W, H);
     const [rghC, rgh] = makeCanvas(W, H);
@@ -198,7 +205,7 @@ export function createMaterialLibrary(renderer) {
   let sharedPlasterHeight = null;
   function ensurePlasterRelief() {
     if (sharedPlasterNormal) return;
-    const W = 512, H = 512;
+    const W = TEX_SZ, H = TEX_SZ;
     const [hgtC, hgt] = makeCanvas(W, H);
     const [rghC, rgh] = makeCanvas(W, H);
     hgt.fillStyle = "#808080";
@@ -207,13 +214,14 @@ export function createMaterialLibrary(renderer) {
     rgh.fillRect(0, 0, W, H);
 
     // Sweeping artisanal trowel arcs
-    for (let i = 0; i < 240; i++) {
+    const arcCount = isMobile ? 110 : 240;
+    for (let i = 0; i < arcCount; i++) {
       const x = hash(i * 4.1) * W;
       const y = hash(i * 8.3) * H;
-      const rad = 18 + hash(i * 2.9) * 52;
+      const rad = (18 + hash(i * 2.9) * 52) * (W / 512);
       const v = 112 + Math.round((hash(i * 6.7) - 0.5) * 48);
       hgt.strokeStyle = `rgba(${v},${v},${v},0.35)`;
-      hgt.lineWidth = 5 + hash(i) * 9;
+      hgt.lineWidth = (5 + hash(i) * 9) * (W / 512);
       hgt.beginPath();
       hgt.arc(x, y, rad, hash(i * 3) * Math.PI, (hash(i * 3) + 0.85) * Math.PI);
       hgt.stroke();
@@ -225,7 +233,8 @@ export function createMaterialLibrary(renderer) {
       rgh.fill();
     }
     // Fine mineral sand grain pores
-    for (let g = 0; g < 4500; g++) {
+    const grainCount = isMobile ? 1400 : 4500;
+    for (let g = 0; g < grainCount; g++) {
       const gx = hash(g * 1.7) * W;
       const gy = hash(g * 3.9) * H;
       const gv = 105 + Math.round(hash(g * 7.1) * 50);
@@ -239,8 +248,10 @@ export function createMaterialLibrary(renderer) {
   ensurePlasterRelief();
 
   // World-Space 3-Axis Triplanar PBR + Triplanar Vertex Displacement Shader Hook!
-  // Eliminates UV stretching on curved drums, fillets & walls while carving real 3D geometric relief.
+  // On mobile GPUs, returns fast native MeshStandardMaterial directly (worldBoxGeometry already provides world-space UVs!),
+  // cutting fragment texture fetches 3x (9 -> 3) and eliminating custom vertex texture lookups.
   function enableTriplanarAndDisplacement(mat, keyId, { triScale = 0.22, dispMap = null, dispAmp = 0.035, dispBias = -0.78 } = {}) {
+    if (isMobile) return mat;
     mat.customProgramCacheKey = () => `triplanar_disp_${keyId}`;
     mat.onBeforeCompile = (shader) => {
       shader.uniforms.uTriScale = { value: triScale };
@@ -363,13 +374,15 @@ export function createMaterialLibrary(renderer) {
   }
 
   function buildTactilePlasterMat(baseRgb, variance = 13, normalStrength = 0.75, roughness = 0.84) {
-    const [c, ctx] = makeCanvas(512, 512);
+    const S = TEX_SZ;
+    const [c, ctx] = makeCanvas(S, S);
     ctx.fillStyle = `rgb(${baseRgb[0]},${baseRgb[1]},${baseRgb[2]})`;
-    ctx.fillRect(0, 0, 512, 512);
-    for (let i = 0; i < 900; i++) {
-      const x = hash(i * 3.3) * 512;
-      const y = hash(i * 7.7) * 512;
-      const r = 10 + hash(i * 2.1) * 34;
+    ctx.fillRect(0, 0, S, S);
+    const blobs = isMobile ? 350 : 900;
+    for (let i = 0; i < blobs; i++) {
+      const x = hash(i * 3.3) * S;
+      const y = hash(i * 7.7) * S;
+      const r = (10 + hash(i * 2.1) * 34) * (S / 512);
       const d = (hash(i * 11.3) - 0.5) * variance;
       ctx.fillStyle = `rgba(${Math.round(baseRgb[0] + d)},${Math.round(baseRgb[1] + d)},${Math.round(baseRgb[2] + d)},0.22)`;
       ctx.beginPath();
@@ -388,7 +401,7 @@ export function createMaterialLibrary(renderer) {
 
   // 3. DEEP-PORE BRUSHED BURMESE TEAK & CARVED FLUTED WALNUT
   function buildWoodMaps(baseHex, darkHex, fluted = false) {
-    const W = 512, H = 512;
+    const W = TEX_SZ, H = TEX_SZ;
     const [colC, col] = makeCanvas(W, H);
     const [hgtC, hgt] = makeCanvas(W, H);
     col.fillStyle = baseHex;
@@ -804,7 +817,7 @@ export function createMaterialLibrary(renderer) {
     return toTex(c, true, maxAniso, false);
   })();
 
-  const dhurrieRugTex = (() => {
+    const dhurrieRugTex = (() => {
     const [c, ctx] = makeCanvas(512, 340);
     ctx.fillStyle = "#9c221c";
     ctx.fillRect(0, 0, 512, 340);
@@ -824,6 +837,132 @@ export function createMaterialLibrary(renderer) {
     ctx.fill();
     ctx.stroke();
     return toTex(c, true, maxAniso, false);
+  })();
+
+  // 11. HORIZONTAL TEAK / CEDAR FACADE PLANK CLADDING (Reference Elevation Wood Box & Balcony Soffit)
+  const horizTeakMaps = (() => {
+    const W = TEX_SZ, H = TEX_SZ;
+    const [colC, col] = makeCanvas(W, H);
+    const [hgtC, hgt] = makeCanvas(W, H);
+    col.fillStyle = "#9d6338";
+    col.fillRect(0, 0, W, H);
+    hgt.fillStyle = "#d2d2d2";
+    hgt.fillRect(0, 0, W, H);
+
+    const planks = 8;
+    const ph = H / planks;
+    for (let p = 0; p < planks; p++) {
+      const py = p * ph;
+      const lum = (hash(p * 19.3) - 0.5) * 20;
+      const R = Math.round(162 + lum);
+      const G = Math.round(104 + lum * 0.65);
+      const B = Math.round(60 + lum * 0.42);
+      const grad = col.createLinearGradient(0, py, 0, py + ph);
+      grad.addColorStop(0, `rgb(${R + 8},${G + 5},${B + 3})`);
+      grad.addColorStop(0.88, `rgb(${R - 8},${G - 5},${B - 3})`);
+      grad.addColorStop(1, "#381c0b");
+      col.fillStyle = grad;
+      col.fillRect(0, py, W, ph);
+
+      // Horizontal wood grain streaks
+      for (let s = 0; s < 48; s++) {
+        const sy = py + 3 + hash(p * 41 + s * 3.7) * (ph - 7);
+        const sx = hash(p * 13 + s * 7.1) * W * 0.3;
+        const sw = W * (0.45 + hash(s * 5.3) * 0.55);
+        col.fillStyle = s % 2 === 0 ? "rgba(62,28,10,0.16)" : "rgba(242,196,148,0.12)";
+        col.fillRect(sx, sy, sw, 1.6);
+      }
+
+      // Deep tongue-and-groove shadow reveal joint between planks
+      col.fillStyle = "#2b1407";
+      col.fillRect(0, py, W, 3.5);
+      hgt.fillStyle = "#181818";
+      hgt.fillRect(0, py, W, 5);
+      hgt.fillStyle = "#dfdfdf";
+      hgt.fillRect(0, py + 5, W, ph - 6);
+    }
+    return {
+      map: toTex(colC, true, maxAniso),
+      normalMap: heightToNormalTex(hgtC, 2.5, maxAniso),
+    };
+  })();
+
+  // 12. CHARCOAL SPLIT-FACE SLATE LEDGER STONE & WARM ASHLAR STONE CLADDING (Reference Right Facade)
+  function buildAshlarStoneMaps(baseRgb, mortarHex, rows = 10, cols = 3, normalStr = 2.6) {
+    const W = TEX_SZ, H = TEX_SZ;
+    const [colC, col] = makeCanvas(W, H);
+    const [hgtC, hgt] = makeCanvas(W, H);
+    col.fillStyle = mortarHex;
+    col.fillRect(0, 0, W, H);
+    hgt.fillStyle = "#1e1e1e";
+    hgt.fillRect(0, 0, W, H);
+
+    const rh = H / rows;
+    const cw = W / cols;
+    const joint = 3.5;
+    for (let r = 0; r < rows; r++) {
+      const off = (r % 2) * (cw * 0.48);
+      for (let c = -1; c <= cols; c++) {
+        const seed = r * 37 + c * 23;
+        const x = c * cw + off + joint * 0.5;
+        const y = r * rh + joint * 0.5;
+        const w = cw - joint;
+        const h = rh - joint;
+        const d = (hash(seed) - 0.5) * 24;
+        const R = Math.min(245, Math.max(24, Math.round(baseRgb[0] + d)));
+        const G = Math.min(245, Math.max(24, Math.round(baseRgb[1] + d)));
+        const B = Math.min(245, Math.max(26, Math.round(baseRgb[2] + d)));
+        col.fillStyle = `rgb(${R},${G},${B})`;
+        col.fillRect(x, y, w, h);
+
+        const bh = 175 + Math.round(hash(seed + 7) * 58);
+        hgt.fillStyle = `rgb(${bh},${bh},${bh})`;
+        hgt.fillRect(x + 1.5, y + 1.5, w - 3, h - 3);
+
+        // Natural cleft stone striations
+        for (let k = 0; k < 28; k++) {
+          const sx = x + 3 + hash(seed + k * 2.9) * (w - 8);
+          const sy = y + 2 + hash(seed + k * 6.1) * (h - 4);
+          const len = 10 + hash(seed + k) * 32;
+          col.fillStyle = k % 2 === 0 ? "rgba(0,0,0,0.14)" : "rgba(255,255,255,0.08)";
+          col.fillRect(sx, sy, Math.min(len, w - 6), 2);
+          const kh = k % 2 === 0 ? bh - 34 : Math.min(255, bh + 24);
+          hgt.fillStyle = `rgb(${kh},${kh},${kh})`;
+          hgt.fillRect(sx, sy, Math.min(len, w - 6), 2);
+        }
+      }
+    }
+    return {
+      map: toTex(colC, true, maxAniso),
+      normalMap: heightToNormalTex(hgtC, normalStr, maxAniso),
+      dispMap: toTex(hgtC, false, maxAniso),
+    };
+  }
+  const charcoalSlateMaps = buildAshlarStoneMaps([78, 82, 87], "#2a2d31", 10, 3, 2.8);
+  const warmAshlarMaps = buildAshlarStoneMaps([196, 187, 173], "#9e9485", 9, 3, 2.1);
+
+  // 13. FLAMED SPECKLED GREY GRANITE (External Staircase Treads)
+  const flamedGraniteMaps = (() => {
+    const W = 256, H = 256;
+    const [colC, col] = makeCanvas(W, H);
+    const [hgtC, hgt] = makeCanvas(W, H);
+    col.fillStyle = "#7c8086";
+    col.fillRect(0, 0, W, H);
+    hgt.fillStyle = "#888888";
+    hgt.fillRect(0, 0, W, H);
+    for (let i = 0; i < 3600; i++) {
+      const x = hash(i * 1.9) * W;
+      const y = hash(i * 4.3) * H;
+      const v = i % 3 === 0 ? 58 : i % 3 === 1 ? 156 : 112;
+      col.fillStyle = `rgba(${v},${v + 2},${v + 4},0.48)`;
+      col.fillRect(x, y, 2, 2);
+      hgt.fillStyle = `rgb(${v},${v},${v})`;
+      hgt.fillRect(x, y, 2, 2);
+    }
+    return {
+      map: toTex(colC, true, maxAniso),
+      normalMap: heightToNormalTex(hgtC, 1.5, maxAniso),
+    };
   })();
 
   return {
@@ -988,15 +1127,17 @@ export function createMaterialLibrary(renderer) {
       roughness: 0.13,
       metalness: 0.95,
     }),
-    glass: new THREE.MeshPhysicalMaterial({
-      color: 0xdff1f5,
-      roughness: 0.06,
-      metalness: 0.0,
-      transmission: 0.82,
+    // Single-pass IBL-reflective architectural glass: avoids MeshPhysicalMaterial transmission's extra full-scene render pass!
+    glass: new THREE.MeshStandardMaterial({
+      color: 0xd9eef5,
+      roughness: 0.07,
+      metalness: 0.16,
+      envMapIntensity: 1.55,
       transparent: true,
-      opacity: 0.42,
-      ior: 1.5,
+      opacity: 0.36,
+      depthWrite: false,
       side: THREE.DoubleSide,
+      forceSinglePass: true,
     }),
     mirror: new THREE.MeshStandardMaterial({
       color: 0xebf2f7,
@@ -1216,8 +1357,55 @@ export function createMaterialLibrary(renderer) {
       color: 0xf8f5ee,
       roughness: 0.9,
       transparent: true,
-      opacity: 0.72,
+      opacity: 0.76,
+      depthWrite: false,
       side: THREE.DoubleSide,
+      forceSinglePass: true,
+    }),
+    horizontalTeakCladding: new THREE.MeshStandardMaterial({
+      map: horizTeakMaps.map,
+      normalMap: horizTeakMaps.normalMap,
+      normalScale: new THREE.Vector2(1.45, 1.45),
+      roughness: 0.42,
+      metalness: 0.03,
+    }),
+    charcoalSplitSlate: enableTriplanarAndDisplacement(
+      new THREE.MeshStandardMaterial({
+        map: charcoalSlateMaps.map,
+        normalMap: charcoalSlateMaps.normalMap,
+        normalScale: new THREE.Vector2(1.65, 1.65),
+        roughnessMap: sharedPlasterRough,
+        roughness: 0.74,
+        metalness: 0.06,
+      }),
+      "charcoal_split_slate",
+      { triScale: 0.24, dispMap: charcoalSlateMaps.dispMap, dispAmp: 0.026, dispBias: -0.68 }
+    ),
+    warmAshlarStone: enableTriplanarAndDisplacement(
+      new THREE.MeshStandardMaterial({
+        map: warmAshlarMaps.map,
+        normalMap: warmAshlarMaps.normalMap,
+        normalScale: new THREE.Vector2(1.35, 1.35),
+        roughnessMap: sharedPlasterRough,
+        roughness: 0.62,
+        metalness: 0.02,
+      }),
+      "warm_ashlar_stone",
+      { triScale: 0.22, dispMap: warmAshlarMaps.dispMap, dispAmp: 0.02, dispBias: -0.72 }
+    ),
+    flamedGreyGranite: new THREE.MeshStandardMaterial({
+      map: flamedGraniteMaps.map,
+      normalMap: flamedGraniteMaps.normalMap,
+      normalScale: new THREE.Vector2(0.95, 0.95),
+      roughness: 0.56,
+      metalness: 0.05,
+    }),
+    charcoalFrame: new THREE.MeshStandardMaterial({
+      color: 0x32363c,
+      normalMap: sharedPlasterNormal,
+      normalScale: new THREE.Vector2(0.25, 0.25),
+      roughness: 0.42,
+      metalness: 0.46,
     }),
   };
 }

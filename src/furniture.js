@@ -15,34 +15,34 @@ export function createPlanter(mats, x, y, z, scale = 1.0, useWhitePot = true) {
 
   const potMat = useWhitePot ? mats.crispWhiteStucco : mats.romanTravertine;
   const pot = new THREE.Mesh(
-    new THREE.CylinderGeometry(0.54 * scale, 0.42 * scale, 0.96 * scale, 18),
+    new THREE.CylinderGeometry(0.52 * scale, 0.4 * scale, 0.94 * scale, 18),
     potMat
   );
-  pot.position.y = 0.48 * scale;
+  pot.position.y = 0.47 * scale;
   pot.castShadow = true;
   pot.receiveShadow = true;
   g.add(pot);
 
   const soil = new THREE.Mesh(
-    new THREE.CylinderGeometry(0.5 * scale, 0.5 * scale, 0.08 * scale, 14),
+    new THREE.CylinderGeometry(0.48 * scale, 0.48 * scale, 0.08 * scale, 14),
     mats.flutedWalnut
   );
-  soil.position.y = 0.94 * scale;
+  soil.position.y = 0.92 * scale;
   g.add(soil);
 
   const leafCount = 9;
   for (let i = 0; i < leafCount; i++) {
     const ang = (i / leafCount) * Math.PI * 2 + (i % 2) * 0.25;
-    const tilt = 0.35 + (i % 3) * 0.22;
-    const stemH = (1.1 + (i % 3) * 0.38) * scale;
+    const tilt = 0.34 + (i % 3) * 0.2;
+    const stemH = (1.05 + (i % 3) * 0.36) * scale;
 
     const frond = new THREE.Group();
-    frond.position.set(0, 0.92 * scale, 0);
+    frond.position.set(0, 0.9 * scale, 0);
     frond.rotation.y = ang;
     frond.rotation.z = tilt;
 
     const leaf = new THREE.Mesh(
-      new THREE.SphereGeometry(0.38 * scale, 10, 8),
+      new THREE.SphereGeometry(0.36 * scale, 10, 8),
       i % 2 === 0 ? mats.foliage : mats.foliageLight
     );
     leaf.scale.set(0.55, 1.45, 0.14);
@@ -54,353 +54,177 @@ export function createPlanter(mats, x, y, z, scale = 1.0, useWhitePot = true) {
   return g;
 }
 
-// Linear Modern Planter Box for Rectilinear Cantilever Balconies & Parapets
 export function createLinearPlanterBoxEW(mats, x1, x2, yBase, z, boxMat = null) {
   const g = new THREE.Group();
   const cx = (x1 + x2) * 0.5;
   const w = Math.abs(x2 - x1);
-  g.add(boxMesh(w, 0.75, 0.72, boxMat || mats.darkBasaltSlate || mats.charcoalPlaster, cx, yBase + 0.375, z, 2));
-  g.add(boxMesh(w - 0.16, 0.08, 0.56, mats.flutedWalnut, cx, yBase + 0.73, z, 2));
-  const count = Math.max(3, Math.floor(w / 1.35));
+  g.add(boxMesh(w, 0.68, 0.66, boxMat || mats.darkBasaltSlate, cx, yBase + 0.34, z, 2));
+  g.add(boxMesh(w - 0.14, 0.08, 0.52, mats.flutedWalnut, cx, yBase + 0.66, z, 2));
+  const count = Math.max(3, Math.floor(w / 1.3));
   for (let i = 0; i <= count; i++) {
-    const px = Math.min(x1, x2) + 0.4 + (i / count) * Math.max(0.2, w - 0.8);
+    const px = Math.min(x1, x2) + 0.38 + (i / count) * Math.max(0.2, w - 0.76);
     const bush = new THREE.Mesh(
-      new THREE.DodecahedronGeometry(0.34 + (i % 2) * 0.08, 1),
+      new THREE.DodecahedronGeometry(0.3 + (i % 2) * 0.07, 1),
       i % 2 === 0 ? mats.foliage : mats.foliageLight
     );
-    bush.position.set(px, yBase + 0.96, z);
+    bush.position.set(px, yBase + 0.88, z);
     bush.castShadow = true;
     g.add(bush);
   }
   return g;
 }
 
-// 1. GROUND FLOOR: 743 SQ.FT. SINGLE BIG OPEN HALL + SE STORE ROOM SHELVING (Zero Door Collisions!)
-export function createGroundBigOpenHallAndStore(mats, y0) {
+// ============================================================================
+// 1. GROUND FLOOR INTERIORS: LARGE OPEN HALL (24'x25'), STORE ROOM & TOILET
+// ============================================================================
+export function createGroundFloorInteriors(mats, y0) {
   const g = new THREE.Group();
 
-  // Warm Architectural Cove Uplight Perimeter Moulding around the 743 sq.ft. Big Hall Ceiling
+  // Architectural Perimeter LED Cove Uplight around Large Open Hall ceiling
   const ceilY = y0 + 10.32;
-  g.add(boxMesh(33.2, 0.1, 0.16, mats.ledCoveStrip, 0.0, ceilY, -11.65, 2, false));
-  g.add(boxMesh(0.16, 0.1, 12.6, mats.ledCoveStrip, -16.65, ceilY, -5.3, 2, false));
-  g.add(boxMesh(21.6, 0.1, 0.16, mats.ledCoveStrip, 0.0, ceilY, 11.65, 2, false));
+  g.add(boxMesh(22.8, 0.08, 0.14, mats.ledCoveStrip, 0.0, ceilY, 16.3, 2, false));
+  g.add(boxMesh(0.14, 0.08, 23.4, mats.ledCoveStrip, -11.35, ceilY, 4.5, 2, false));
+  g.add(boxMesh(0.14, 0.08, 32.6, mats.ledCoveStrip, 11.35, ceilY, 0.0, 2, false));
+  g.add(boxMesh(10.4, 0.08, 0.14, mats.ledCoveStrip, 6.2, ceilY, -16.3, 2, false));
 
-  // Flush Presentation / Media Feature Panel mounted ONLY on the solid windowless/doorless West Stair-Backing Wall (X = -11.15, Z = 7.0)
-  g.add(boxMesh(0.18, 7.2, 7.8, mats.goldenOak, -11.08, y0 + 4.3, 7.0, 2.5));
-  g.add(boxMesh(1.15, 1.35, 7.6, mats.crispWhiteStucco, -10.55, y0 + 0.68, 7.0, 2));
-  g.add(boxMesh(0.1, 3.1, 5.4, mats.blackGranite, -10.94, y0 + 4.5, 7.0, 2));
+  // Subtle corner indoor planters keeping the 24'-0" x 25'-0" Large Open Hall completely open as drawn
+  g.add(createPlanter(mats, -10.8, y0, 15.6, 0.95, true));
+  g.add(createPlanter(mats, 10.8, y0, 15.6, 0.95, true));
+  g.add(createPlanter(mats, 10.8, y0, -15.6, 0.9, true));
 
-  // Sleek Low Visitor Seating Bench flush along South-East interior wall segment (clear of all windows & doors)
-  g.add(boxMesh(6.8, 1.35, 1.35, mats.goldenOak, 6.8, y0 + 0.675, 11.0, 2.5));
-  g.add(boxMesh(6.6, 0.18, 1.25, mats.fabricCream, 6.8, y0 + 1.44, 11.0, 1.3));
-
-  // Corner Planters tucked cleanly into NW corner
-  g.add(createPlanter(mats, -16.0, y0, -11.0, 1.05, true));
-
-  // ==========================================================================
-  // ILLUMINATED MEMENTO & TROPHY DISPLAY SHOWCASE BESIDE WASHROOM (X: 11.7..16.85, Z: -2.4..+1.25)
-  // Custom 5-tier architectural oak & backlit LED display gallery utilizing the open alcove right beside the ESE Washroom!
-  // ==========================================================================
-  // 1) Backing & Base Credenza Cabinet along Washroom North Wall (Z = 1.15, X = 11.8..16.85) + East Return Wall (X = 16.45, Z = -2.35..0.6)
-  g.add(boxMesh(5.05, 8.6, 0.12, mats.goldenOak, 14.32, y0 + 4.3, 1.2, 2.5));
-  g.add(boxMesh(0.12, 8.6, 3.55, mats.goldenOak, 16.82, y0 + 4.3, -0.58, 2.5));
-  g.add(boxMesh(4.95, 1.55, 1.15, mats.crispWhiteStucco, 14.32, y0 + 0.775, 0.7, 2));
-  g.add(boxMesh(1.1, 1.55, 2.6, mats.crispWhiteStucco, 16.32, y0 + 0.775, -1.05, 2));
-
-  // 2) 5 Illuminated Floating Oak & Warm-LED Memento Display Shelves + Vertical Side Frames
-  g.add(boxMesh(0.14, 8.6, 1.12, mats.goldenOak, 11.85, y0 + 4.3, 0.7, 2));
-  g.add(boxMesh(1.1, 8.6, 0.14, mats.goldenOak, 16.32, y0 + 4.3, -2.35, 2));
-
-  const shelfHeights = [2.65, 4.0, 5.35, 6.7, 8.05];
-  shelfHeights.forEach((sy, sIdx) => {
-    // South-facing shelf backing onto Washroom wall
-    g.add(boxMesh(4.9, 0.1, 1.02, mats.goldenOak, 14.35, y0 + sy, 0.74, 2));
-    g.add(boxMesh(4.75, 0.05, 0.1, mats.ledCoveStrip, 14.35, y0 + sy - 0.06, 0.35, 1, false));
-    // East-wall return shelf
-    g.add(boxMesh(0.98, 0.1, 2.55, mats.goldenOak, 16.35, y0 + sy, -1.0, 2));
-    g.add(boxMesh(0.1, 0.05, 2.4, mats.ledCoveStrip, 15.95, y0 + sy - 0.06, -1.0, 1, false));
-
-    // Populate shelves with Realistic 3D Mementos: Brass Trophies, Award Shields, Framed Plaques, Crystal Obelisks & Sculptures!
-    if (sIdx < 4) {
-      const my = y0 + sy + 0.05;
-      // Trophy Cup on dark marble plinth
-      const tx = 12.65 + (sIdx % 2) * 0.35;
-      g.add(boxMesh(0.42, 0.16, 0.42, mats.blackGranite, tx, my + 0.08, 0.72, 1));
-      const cup = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.08, 0.56, 14), mats.antiqueBrass);
-      cup.position.set(tx, my + 0.44, 0.72);
-      g.add(cup);
-
-      // Wooden & Gold Shield Plaque Memento
-      const px = 14.25;
-      const plaque = boxMesh(0.62, 0.74, 0.1, mats.flutedWalnut, px, my + 0.38, 0.78, 1);
-      plaque.rotation.x = -0.15;
-      const medal = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.18, 0.04, 16), mats.antiqueBrass);
-      medal.rotation.x = Math.PI / 2 - 0.15;
-      medal.position.set(px, my + 0.4, 0.72);
-      g.add(plaque, medal);
-
-      // Crystal Glass Star / Obelisk Award
-      const cx = 15.55 - (sIdx % 2) * 0.25;
-      g.add(boxMesh(0.36, 0.12, 0.36, mats.blackGranite, cx, my + 0.06, 0.72, 1));
-      const crystal = new THREE.Mesh(new THREE.OctahedronGeometry(0.24, 0), mats.glass);
-      crystal.scale.set(0.75, 1.65, 0.45);
-      crystal.position.set(cx, my + 0.48, 0.72);
-      crystal.userData.noAO = true;
-      g.add(crystal);
-
-      // Return-shelf sculptural memento & framed citation
-      g.add(boxMesh(0.36, 0.14, 0.36, mats.romanTravertine, 16.36, my + 0.07, -0.75, 1));
-      const orb = new THREE.Mesh(new THREE.TorusKnotGeometry(0.14, 0.045, 32, 8), sIdx % 2 === 0 ? mats.antiqueBrass : mats.bronzeNataraja);
-      orb.position.set(16.36, my + 0.38, -0.75);
-      g.add(orb);
-
-      const frame = boxMesh(0.1, 0.72, 0.56, mats.tanjoreArt, 16.4, my + 0.37, -1.72, 1);
-      frame.rotation.z = 0.14;
-      g.add(frame);
-    }
-  });
-
-  // SE STORE ROOM (X: 11.75..16.75, Z: 6.95..11.75; Door is on X = 11.5 at Z = 7.1..9.7 swinging against Z = 6.7)
-  // Heavy-Duty 4-Tier L-Shelving mounted strictly along East (X = 16.15) & South (Z = 11.15) walls — 100% clear of door swing!
-  for (const sy of [1.6, 3.4, 5.2, 7.0]) {
-    g.add(boxMesh(1.2, 0.1, 4.7, mats.goldenOak, 16.15, y0 + sy, 9.4, 2));
-    g.add(boxMesh(3.4, 0.1, 1.2, mats.goldenOak, 13.85, y0 + sy, 11.15, 2));
+  // NW STORE ROOM (7'-6" x 8'-0": X = -11.9 .. -4.5, Z = -16.9 .. -7.7)
+  // Full-width North shelf counter exactly matching the horizontal shelf line drawn on the GF plan!
+  for (const sy of [1.8, 3.6, 5.4, 7.2]) {
+    g.add(boxMesh(7.1, 0.1, 1.55, mats.goldenOak, -8.25, y0 + sy, -16.05, 2));
+    g.add(boxMesh(1.35, 0.1, 6.8, mats.goldenOak, -11.15, y0 + sy, -11.8, 2));
   }
   for (const [rx, rz] of [
-    [15.6, 7.15],
-    [15.6, 11.55],
-    [12.25, 10.6],
+    [-11.7, -16.7],
+    [-4.8, -16.7],
+    [-11.7, -15.35],
+    [-4.8, -15.35],
+    [-10.55, -8.5],
   ]) {
-    g.add(boxMesh(0.09, 7.5, 0.09, mats.champagneBronze, rx, y0 + 3.75, rz, 1));
+    g.add(boxMesh(0.08, 7.6, 0.08, mats.champagneBronze, rx, y0 + 3.8, rz, 1));
   }
   for (const [bx, by, bz, mat] of [
-    [16.15, 2.12, 8.0, mats.wicker],
-    [16.15, 2.12, 9.6, mats.wicker],
-    [13.7, 2.12, 11.15, mats.extStoneCreme],
-    [16.15, 3.92, 8.8, mats.extStoneCreme],
-    [14.5, 3.92, 11.15, mats.wicker],
+    [-9.5, 2.3, -16.0, mats.wicker],
+    [-7.6, 2.3, -16.0, mats.extStoneCreme],
+    [-5.8, 2.3, -16.0, mats.wicker],
+    [-8.6, 4.1, -16.0, mats.extStoneCreme],
+    [-6.4, 4.1, -16.0, mats.wicker],
+    [-11.1, 2.3, -13.2, mats.wicker],
+    [-11.1, 4.1, -10.8, mats.extStoneCreme],
   ]) {
-    g.add(boxMesh(0.95, 0.9, 1.05, mat, bx, y0 + by, bz, 1));
+    g.add(boxMesh(1.1, 0.88, 1.05, mat, bx, y0 + by, bz, 1));
   }
+
+  // GF TOILET / WASHROOM (4'-6" x 7'-0": X = -4.1 .. +0.4, Z = -16.9 .. -10.0)
+  // Door at South (Z = -10.0, X: -3.8..-1.5). WC & Washbasin on East wall (X = +0.35) matching GF drawing!
+  g.add(boxMesh(4.3, 0.04, 6.7, mats.checkerTile, -1.85, y0 + 0.02, -13.45, 2.5, false, true));
+  g.add(boxMesh(0.07, 8.4, 6.7, mats.emeraldTile, 0.34, y0 + 4.2, -13.45, 2.4));
+  // WC at North-East
+  g.add(boxMesh(1.45, 1.28, 1.16, mats.ceramicWhite, -0.42, y0 + 0.65, -15.35, 1));
+  g.add(boxMesh(0.52, 1.1, 1.22, mats.ceramicWhite, 0.05, y0 + 1.65, -15.35, 1));
+  // Oval Washbasin & Vanity at South-East
+  g.add(boxMesh(1.22, 0.76, 1.75, mats.romanTravertine, -0.3, y0 + 2.35, -11.45, 2));
+  const sink = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.34, 0.28, 18), mats.ceramicWhite);
+  sink.scale.set(0.88, 1, 1.15);
+  sink.position.set(-0.34, y0 + 2.86, -11.45);
+  g.add(sink);
+  g.add(boxMesh(0.06, 2.3, 1.6, mats.mirror, 0.28, y0 + 4.55, -11.45, 2, false));
+  // Overhead rain shower at NW
+  const shower = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.32, 0.06, 16), mats.antiqueBrass);
+  shower.position.set(-2.9, y0 + 7.4, -15.5);
+  g.add(shower);
 
   return g;
 }
 
-// 2. DEDICATED ARCHITECTURAL POOJA MANDIR ALCOVE / ROOM BUILDER
-export function createModernPoojaMandir(mats, yBase, x1, z1, x2, z2, faceDir = "S") {
+// ============================================================================
+// 2. FIRST FLOOR: WORKING SPACE / STUDY (11'-0" x 7'-0")
+// ============================================================================
+function createStudyChair(mats, x, y, z, rotY = 0) {
+  const ch = new THREE.Group();
+  ch.position.set(x, y, z);
+  ch.rotation.y = rotY;
+  // Seat + curved ergonomic backrest + 5-star caster base
+  ch.add(boxMesh(1.45, 0.14, 1.4, mats.fabricCream, 0, 1.52, 0, 1));
+  ch.add(boxMesh(1.4, 1.45, 0.14, mats.goldenOak, 0, 2.28, 0.65, 1.5));
+  ch.add(boxMesh(1.26, 1.15, 0.12, mats.fabricCream, 0, 2.28, 0.56, 1));
+  const post = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.07, 1.35, 10), mats.matteBlackMetal);
+  post.position.y = 0.8;
+  ch.add(post);
+  for (let i = 0; i < 5; i++) {
+    const leg = new THREE.Group();
+    leg.rotation.y = (i / 5) * Math.PI * 2;
+    leg.add(boxMesh(0.1, 0.08, 0.9, mats.matteBlackMetal, 0, 0.14, 0.45, 1));
+    ch.add(leg);
+  }
+  return ch;
+}
+
+export function createStudyWorkspaceSet(mats, y1) {
   const g = new THREE.Group();
-  const cx = (x1 + x2) * 0.5;
-  const cz = (z1 + z2) * 0.5;
-  const w = Math.abs(x2 - x1);
-  const d = Math.abs(z2 - z1);
 
-  if (faceDir === "S") {
-    // Altar mounted flush against North wall (z1) facing South into Pooja room
-    const altarW = Math.min(3.4, w - 0.8);
-    g.add(boxMesh(altarW, 1.6, 1.15, mats.goldenOak, cx, yBase + 0.8, z1 + 0.65, 2));
-    g.add(boxMesh(altarW + 0.1, 0.12, 1.25, mats.whiteQuartz, cx, yBase + 1.66, z1 + 0.68, 2));
-    g.add(boxMesh(1.65, 2.25, 0.12, mats.goldenOak, cx, yBase + 4.2, z1 + 0.12, 1));
-    g.add(boxMesh(1.45, 2.05, 0.15, mats.tanjoreArt, cx, yBase + 4.2, z1 + 0.16, 1, false));
-    for (const dx of [-0.95, 0.95]) {
-      const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.15, 1.05, 10), mats.antiqueBrass);
-      stem.position.set(cx + dx, yBase + 2.24, z1 + 0.85);
-      const fl = new THREE.Mesh(new THREE.SphereGeometry(0.085, 8, 8), mats.diyaFlame || mats.warmGlow);
-      fl.scale.set(0.75, 1.45, 0.75);
-      fl.position.set(cx + dx, yBase + 2.84, z1 + 0.85);
-      g.add(stem, fl);
-    }
-  } else {
-    // Altar mounted flush against East wall (x2) facing West
-    const altarD = Math.min(3.4, d - 0.8);
-    g.add(boxMesh(1.15, 1.6, altarD, mats.goldenOak, x2 - 0.65, yBase + 0.8, cz, 2));
-    g.add(boxMesh(1.25, 0.12, altarD + 0.1, mats.whiteQuartz, x2 - 0.68, yBase + 1.66, cz, 2));
-    g.add(boxMesh(0.12, 2.25, 1.65, mats.goldenOak, x2 - 0.12, yBase + 4.2, cz, 1));
-    g.add(boxMesh(0.15, 2.05, 1.45, mats.tanjoreArt, x2 - 0.16, yBase + 4.2, cz, 1, false));
-    for (const dz of [-0.95, 0.95]) {
-      const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.15, 1.05, 10), mats.antiqueBrass);
-      stem.position.set(x2 - 0.85, yBase + 2.24, cz + dz);
-      const fl = new THREE.Mesh(new THREE.SphereGeometry(0.085, 8, 8), mats.diyaFlame || mats.warmGlow);
-      fl.scale.set(0.75, 1.45, 0.75);
-      fl.position.set(x2 - 0.85, yBase + 2.84, cz + dz);
-      g.add(stem, fl);
-    }
-  }
-  return g;
-}
+  // L-Shaped Wraparound Study Desk along West wall (X: -11.85..-10.15, Z: -16.85..-12.3) & North wall (X: -10.15..-1.25, Z: -16.85..-15.25)
+  g.add(boxMesh(1.7, 0.14, 4.55, mats.goldenOak, -11.0, y1 + 2.45, -14.58, 2.5));
+  g.add(boxMesh(8.9, 0.14, 1.65, mats.goldenOak, -5.7, y1 + 2.45, -16.05, 2.5));
+  // Supporting drawer pedestals
+  g.add(boxMesh(1.55, 2.38, 1.35, mats.crispWhiteStucco, -11.05, y1 + 1.19, -12.98, 2));
+  g.add(boxMesh(1.4, 2.38, 1.52, mats.crispWhiteStucco, -1.98, y1 + 1.19, -16.08, 2));
+  g.add(boxMesh(0.12, 2.38, 1.5, mats.champagneBronze, -6.5, y1 + 1.19, -16.08, 1));
 
-// 3. PRECISION SE MODULAR L-KITCHEN BUILDER (Exact wall-flush fit, clear of entry portal!)
-export function createModular2BHKKitchen(mats, y1, x1, z1, x2, z2, withIsland = false) {
-  const g = new THREE.Group();
-  const eastX = x2 - 1.02;
-  const southZ = z2 - 0.98;
-  const lenNS = Math.abs(z2 - z1) - 0.5;
-  const midZ = (z1 + z2) * 0.5;
+  // Ultrawide Workstation Monitor + Keyboard on North-East desk (matching drawing!)
+  g.add(boxMesh(2.35, 1.18, 0.09, mats.blackGranite, -3.4, y1 + 3.35, -16.45, 1));
+  g.add(boxMesh(0.16, 0.45, 0.16, mats.champagneBronze, -3.4, y1 + 2.72, -16.48, 1));
+  g.add(boxMesh(0.65, 0.04, 0.42, mats.champagneBronze, -3.4, y1 + 2.54, -16.45, 1));
+  g.add(boxMesh(1.15, 0.04, 0.42, mats.matteBlackMetal, -3.4, y1 + 2.54, -15.72, 1));
 
-  // East Cooking & Washing Counter (Vaastu: Cook faces East!)
-  g.add(boxMesh(1.9, 2.85, lenNS, mats.goldenOak, eastX, y1 + 1.425, midZ, 2.5));
-  g.add(boxMesh(2.02, 0.14, lenNS + 0.08, mats.whiteQuartz, eastX - 0.04, y1 + 2.92, midZ, 2.5));
+  // Warm Minimal Desk Lamp & Open Floating Oak Bookshelf on West wall
+  const lampShade = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.28, 0.36, 14), mats.warmGlow);
+  lampShade.position.set(-11.15, y1 + 3.35, -16.1);
+  const lampStem = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.04, 0.85, 8), mats.antiqueBrass);
+  lampStem.position.set(-11.15, y1 + 2.94, -16.1);
+  g.add(lampShade, lampStem);
+  g.add(boxMesh(0.85, 0.1, 3.8, mats.goldenOak, -11.42, y1 + 5.6, -14.4, 2));
+  g.add(boxMesh(0.8, 0.05, 3.6, mats.ledCoveStrip, -11.42, y1 + 5.53, -14.4, 1, false));
 
-  // Overhead Wall Cabinets along North/South segments of East wall (leaving window Z = 4.8..9.2 completely clear!)
-  g.add(boxMesh(1.15, 2.2, 2.4, mats.crispWhiteStucco, x2 - 0.62, y1 + 6.5, z1 + 1.5, 2));
-  g.add(boxMesh(1.1, 0.06, 2.3, mats.ledCoveStrip, x2 - 0.62, y1 + 5.38, z1 + 1.5, 1, false));
-
-  // South Return Counter + Stainless Fridge tucked cleanly in SW corner of Kitchen (clear of North/West archway!)
-  const spanEW = Math.abs(x2 - x1);
-  const fridgeX = x1 + 1.35;
-  const retW = Math.max(2.8, spanEW - 4.5);
-  const retCX = fridgeX + 1.2 + retW * 0.5;
-  g.add(boxMesh(retW, 2.85, 1.85, mats.goldenOak, retCX, y1 + 1.425, southZ, 2.5));
-  g.add(boxMesh(retW + 0.08, 0.14, 1.96, mats.whiteQuartz, retCX, y1 + 2.92, southZ, 2.5));
-  g.add(boxMesh(2.1, 6.1, 1.95, mats.champagneBronze, fridgeX, y1 + 3.05, southZ, 2.5));
-
-  // Backsplash below window sill + NE Sink + RO + East 4-Burner Hob & Chimney
-  g.add(boxMesh(0.08, 1.8, lenNS, mats.emeraldTile, x2 - 0.08, y1 + 3.85, midZ, 2.4));
-  g.add(boxMesh(1.3, 0.08, 1.7, mats.chrome, eastX, y1 + 2.99, z1 + 1.65, 1)); // NE Sink
-  g.add(boxMesh(0.65, 1.3, 0.95, mats.ceramicWhite, x2 - 0.45, y1 + 4.7, z1 + 1.65, 1)); // RO Purifier
-  const hobZ = Math.min(z2 - 2.6, Math.max(z1 + 3.8, 7.0));
-  g.add(boxMesh(1.35, 0.1, 2.15, mats.matteBlackMetal, eastX - 0.05, y1 + 3.02, hobZ, 1)); // Hob
-  g.add(boxMesh(1.35, 0.45, 2.25, mats.champagneBronze, eastX + 0.18, y1 + 7.95, hobZ, 2)); // High Chimney Hood
-
-  if (withIsland) {
-    // Open Breakfast Island positioned cleanly along North-West edge of SE Kitchen (X = x1 + 1.3, Z = z1 + 2.8)
-    const ix = x1 + 2.2;
-    const iz = z1 + 0.2;
-    g.add(boxMesh(5.2, 2.95, 1.75, mats.goldenOak, ix + 1.2, y1 + 1.475, iz, 2.5));
-    g.add(boxMesh(5.4, 0.14, 2.2, mats.whiteQuartz, ix + 1.2, y1 + 3.02, iz - 0.15, 2.5));
-    for (const sx of [ix - 0.2, ix + 2.6]) {
-      const seat = new THREE.Mesh(new THREE.CylinderGeometry(0.52, 0.48, 0.14, 16), mats.goldenOak);
-      seat.position.set(sx, y1 + 2.15, iz - 1.45);
-      const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.12, 2.1, 10), mats.champagneBronze);
-      leg.position.set(sx, y1 + 1.05, iz - 1.45);
-      g.add(seat, leg);
-    }
-  }
+  // Two Ergonomic Swivel Study Chairs (exact match to FF plan: one facing West, one facing North!)
+  g.add(createStudyChair(mats, -9.2, y1, -14.6, Math.PI * 0.5)); // faces West (-X)
+  g.add(createStudyChair(mats, -3.4, y1, -14.2, 0));             // faces North (-Z)
 
   return g;
 }
 
-// 4. COMPACT 4-SEATER MODERN DINING SET (Footprint: 4.4' x 3.8')
-export function createCompactDiningSet(mats, y1, dx, dz, rotY = 0) {
-  const g = new THREE.Group();
-  g.position.set(dx, y1, dz);
-  g.rotation.y = rotY;
-
-  g.add(boxMesh(4.3, 0.14, 2.65, mats.goldenOak, 0, 2.45, 0, 2.5));
-  for (const [lx, lz] of [
-    [-1.8, -1.05],
-    [1.8, -1.05],
-    [-1.8, 1.05],
-    [1.8, 1.05],
-  ]) {
-    g.add(boxMesh(0.14, 2.4, 0.14, mats.champagneBronze, lx, 1.2, lz, 1));
-  }
-  for (const ox of [-1.05, 1.05]) {
-    for (const [oz, backOff] of [
-      [-1.45, -0.5],
-      [1.45, 0.5],
-    ]) {
-      g.add(boxMesh(1.18, 0.12, 1.15, mats.fabricCream, ox, 1.48, oz, 0.8));
-      g.add(boxMesh(1.18, 1.32, 0.1, mats.goldenOak, ox, 2.14, oz + backOff, 1));
-      g.add(boxMesh(0.1, 1.4, 0.1, mats.champagneBronze, ox - 0.48, 0.72, oz - backOff * 0.75, 1));
-      g.add(boxMesh(0.1, 1.4, 0.1, mats.champagneBronze, ox + 0.48, 0.72, oz - backOff * 0.75, 1));
-    }
-  }
-  return g;
-}
-
-// 5. WALL-FLUSH LIVING ROOM LOUNGE + TV CREDENZA (Zero floating mid-room divider walls!)
-export function createLivingLoungeSet(mats, y1, sofaPos, tvWallPos, orient = "NS") {
-  const g = new THREE.Group();
-  const [sx, sz] = sofaPos;
-  const [tx, tz] = tvWallPos;
-  const midX = (sx + tx) * 0.5;
-  const midZ = (sz + tz) * 0.5;
-
-  if (orient === "NS") {
-    // Sofa faces South (+Z) or North (-Z) toward wall-mounted TV credenza
-    const dir = tz > sz ? 1 : -1;
-    g.add(boxMesh(8.8, 0.035, Math.min(7.8, Math.abs(tz - sz) + 1.4), mats.juteRug, sx, y1 + 0.02, midZ, 2.5, false, true));
-    g.add(boxMesh(7.8, 0.44, 2.4, mats.goldenOak, sx, y1 + 0.38, sz, 2.5));
-    g.add(boxMesh(7.5, 0.46, 2.2, mats.fabricCream, sx, y1 + 0.82, sz + dir * 0.06, 1.3));
-    g.add(boxMesh(7.6, 1.24, 0.42, mats.fabricCream, sx, y1 + 1.58, sz - dir * 0.96, 1.3));
-    for (const [px, mat] of [
-      [-2.5, mats.fabricOlive],
-      [-0.8, mats.fabricTerracotta],
-      [0.9, mats.fabricOlive],
-      [2.5, mats.fabricIndigo],
-    ]) {
-      g.add(boxMesh(0.82, 0.82, 0.38, mat, sx + px, y1 + 1.46, sz - dir * 0.52, 0.9));
-    }
-    const ct = new THREE.Mesh(new THREE.CylinderGeometry(1.45, 1.45, 0.13, 24), mats.goldenOak);
-    ct.position.set(sx, y1 + 1.18, midZ);
-    ct.castShadow = true;
-    const ctBase = new THREE.Mesh(new THREE.CylinderGeometry(0.75, 0.95, 1.08, 18), mats.romanTravertine);
-    ctBase.position.set(sx, y1 + 0.54, midZ);
-    g.add(ct, ctBase);
-
-    // Low Wall-Flush Media Credenza + Wall-Mounted Flat TV (0.15' off actual wall!)
-    g.add(boxMesh(6.6, 1.3, 1.1, mats.crispWhiteStucco, tx, y1 + 0.68, tz - dir * 0.58, 2));
-    g.add(boxMesh(4.6, 2.6, 0.1, mats.blackGranite, tx, y1 + 4.1, tz - dir * 0.1, 2));
-  } else {
-    // Sofa faces East (+X) or West (-X) toward wall-mounted TV credenza
-    const dir = tx > sx ? 1 : -1;
-    g.add(boxMesh(Math.min(8.4, Math.abs(tx - sx) + 1.4), 0.035, 8.6, mats.juteRug, midX, y1 + 0.02, sz, 2.5, false, true));
-    g.add(boxMesh(2.4, 0.44, 7.6, mats.goldenOak, sx, y1 + 0.38, sz, 2.5));
-    g.add(boxMesh(2.2, 0.46, 7.3, mats.fabricCream, sx + dir * 0.06, y1 + 0.82, sz, 1.3));
-    g.add(boxMesh(0.42, 1.24, 7.4, mats.fabricCream, sx - dir * 0.96, y1 + 1.58, sz, 1.3));
-    for (const [pz, mat] of [
-      [-2.4, mats.fabricOlive],
-      [-0.8, mats.fabricTerracotta],
-      [0.8, mats.fabricOlive],
-      [2.4, mats.fabricIndigo],
-    ]) {
-      g.add(boxMesh(0.38, 0.82, 0.82, mat, sx - dir * 0.52, y1 + 1.46, sz + pz, 0.9));
-    }
-    const ct = new THREE.Mesh(new THREE.CylinderGeometry(1.45, 1.45, 0.13, 24), mats.goldenOak);
-    ct.position.set(midX, y1 + 1.18, sz);
-    ct.castShadow = true;
-    const ctBase = new THREE.Mesh(new THREE.CylinderGeometry(0.75, 0.95, 1.08, 18), mats.romanTravertine);
-    ctBase.position.set(midX, y1 + 0.54, sz);
-    g.add(ct, ctBase);
-
-    // Wall-Flush Media Credenza + Wall-Mounted TV
-    g.add(boxMesh(1.1, 1.3, 6.4, mats.crispWhiteStucco, tx - dir * 0.58, y1 + 0.68, tz, 2));
-    g.add(boxMesh(0.1, 2.6, 4.5, mats.blackGranite, tx - dir * 0.1, y1 + 4.1, tz, 2));
-  }
-  return g;
-}
-
-// 6. PRECISION WALL-FLUSH BEDROOM SUITE (Verified Right-Handed Headboard Orientation!)
+// ============================================================================
+// 3. FIRST FLOOR: MASTER BEDROOM (11'-0" x 12'-0") & BEDROOM 2 (10'-0" x 11'-0")
+// ============================================================================
 export function createBedroomSuite(mats, baseY, cfg) {
   const g = new THREE.Group();
-  const { cx, cz, headDir = "S", accentMat = mats.fabricOlive } = cfg;
+  const { cx, cz, headDir = "W", accentMat = mats.fabricOlive } = cfg;
 
-  // Local headboard is at local +Z (+3.06). Right-handed Y rotation maps (0, +Z) to:
-  //   ry = 0           -> (0, +Z) = South ("S")
-  //   ry = +Math.PI/2  -> (+Z, 0) = East  ("E")
-  //   ry = Math.PI     -> (0, -Z) = North ("N")
-  //   ry = -Math.PI/2  -> (-Z, 0) = West  ("W")
   const bedGroup = new THREE.Group();
   bedGroup.position.set(cx, baseY, cz);
   if (headDir === "E") bedGroup.rotation.y = Math.PI / 2;
   else if (headDir === "N") bedGroup.rotation.y = Math.PI;
   else if (headDir === "W") bedGroup.rotation.y = -Math.PI / 2;
 
-  bedGroup.add(boxMesh(6.4, 0.035, 6.8, mats.juteRug, 0, 0.02, -0.15, 2.5, false, true));
-  bedGroup.add(boxMesh(5.1, 0.7, 6.3, mats.goldenOak, 0, 0.46, 0, 2.8));
-  bedGroup.add(boxMesh(4.85, 0.62, 6.0, mats.fabricCream, 0, 1.11, -0.05, 1.4));
-  bedGroup.add(boxMesh(4.9, 0.64, 2.2, accentMat, 0, 1.14, -1.7, 1.2));
-  bedGroup.add(boxMesh(5.6, 3.4, 0.2, mats.goldenOak, 0, 1.9, 3.05, 2.5));
-  bedGroup.add(boxMesh(4.7, 1.95, 0.28, mats.fabricCream, 0, 2.05, 2.96, 1.4));
+  bedGroup.add(boxMesh(6.5, 0.035, 6.9, mats.juteRug, 0, 0.02, -0.15, 2.5, false, true));
+  bedGroup.add(boxMesh(5.2, 0.68, 6.3, mats.goldenOak, 0, 0.45, 0, 2.8));
+  bedGroup.add(boxMesh(4.95, 0.62, 6.0, mats.fabricCream, 0, 1.1, -0.05, 1.4));
+  bedGroup.add(boxMesh(5.0, 0.64, 2.15, accentMat, 0, 1.13, -1.72, 1.2));
+  bedGroup.add(boxMesh(5.7, 3.35, 0.2, mats.goldenOak, 0, 1.88, 3.05, 2.5));
+  bedGroup.add(boxMesh(4.8, 1.9, 0.28, mats.fabricCream, 0, 2.02, 2.96, 1.4));
 
-  for (const px of [-1.2, 1.2]) {
-    bedGroup.add(boxMesh(1.8, 0.34, 0.9, mats.fabricCream, px, 1.6, 2.3, 0.9));
-    bedGroup.add(boxMesh(1.35, 0.36, 0.68, accentMat, px, 1.65, 1.74, 0.9));
+  for (const px of [-1.25, 1.25]) {
+    bedGroup.add(boxMesh(1.85, 0.34, 0.92, mats.fabricCream, px, 1.58, 2.3, 0.9));
+    bedGroup.add(boxMesh(1.35, 0.36, 0.68, accentMat, px, 1.63, 1.72, 0.9));
   }
-  for (const nx of [-3.18, 3.18]) {
-    bedGroup.add(boxMesh(1.1, 1.25, 1.1, mats.goldenOak, nx, 0.625, 2.45, 2));
-    const shade = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.34, 0.5, 14), mats.warmGlow);
-    shade.position.set(nx, 1.78, 2.45);
+  for (const nx of [-3.25, 3.25]) {
+    bedGroup.add(boxMesh(1.12, 1.25, 1.12, mats.goldenOak, nx, 0.625, 2.45, 2));
+    const shade = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.32, 0.48, 14), mats.warmGlow);
+    shade.position.set(nx, 1.76, 2.45);
     bedGroup.add(shade);
   }
   g.add(bedGroup);
@@ -408,111 +232,312 @@ export function createBedroomSuite(mats, baseY, cfg) {
   if (cfg.wardrobe) {
     const { wx, wz, ww, wd } = cfg.wardrobe;
     g.add(boxMesh(ww, 8.4, wd, mats.goldenOak, wx, baseY + 4.2, wz, 2.8));
-    const handleX = ww >= wd ? wx : wx + (wx > cx ? -ww * 0.52 : ww * 0.52);
-    const handleZ = ww >= wd ? wz + (wz > cz ? -wd * 0.52 : wd * 0.52) : wz;
-    g.add(boxMesh(0.08, 2.4, 0.08, mats.champagneBronze, handleX, baseY + 4.2, handleZ, 1));
-  }
-
-  return g;
-}
-
-// 7. DOOR-AWARE WASHROOM FIXTURES (Fixtures placed strictly on walls opposite/away from doorSide!)
-export function createWashroomFixtures(mats, baseY, x1, z1, x2, z2, doorSide = "E") {
-  const g = new THREE.Group();
-  const cx = (x1 + x2) * 0.5;
-  const cz = (z1 + z2) * 0.5;
-  const w = Math.abs(x2 - x1);
-  const d = Math.abs(z2 - z1);
-
-  g.add(boxMesh(w - 0.12, 0.04, d - 0.12, mats.checkerTile, cx, baseY + 0.02, cz, 2.5, false, true));
-
-  if (doorSide === "W") {
-    // Door is on West wall (x1) -> Place Vanity, Mirror & WC along opposite East wall (x2) & Shower in South-East!
-    g.add(boxMesh(0.08, 8.5, d - 0.12, mats.emeraldTile, x2 - 0.06, baseY + 4.25, cz, 2.4));
-    g.add(boxMesh(1.25, 0.78, 1.7, mats.romanTravertine, x2 - 0.68, baseY + 2.35, z1 + 1.15, 2));
-    const sink = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.34, 0.3, 16), mats.ceramicWhite);
-    sink.position.set(x2 - 0.68, baseY + 2.88, z1 + 1.15);
-    g.add(sink);
-    g.add(boxMesh(0.06, 2.3, 1.6, mats.mirror, x2 - 0.12, baseY + 4.65, z1 + 1.15, 2, false));
-    g.add(boxMesh(1.45, 1.28, 1.18, mats.ceramicWhite, x2 - 0.82, baseY + 0.65, cz + 0.15, 1)); // WC
-    const glassPart = boxMesh(2.2, 6.9, 0.06, mats.glass, x2 - 1.2, baseY + 3.45, z2 - 1.8, 2, false);
-    glassPart.userData.noAO = true;
-    g.add(glassPart);
-    const shower = new THREE.Mesh(new THREE.CylinderGeometry(0.35, 0.35, 0.07, 16), mats.antiqueBrass);
-    shower.position.set(x2 - 0.9, baseY + 7.4, z2 - 0.95);
-    g.add(shower);
-  } else if (doorSide === "E") {
-    // Door is on East wall (x2) -> Place Shower at West end (x1) & Vanity/WC along West/South away from East door!
-    g.add(boxMesh(0.08, 8.5, d - 0.12, mats.emeraldTile, x1 + 0.06, baseY + 4.25, cz, 2.4));
-    const glassPart = boxMesh(0.06, 6.9, Math.min(2.4, d * 0.52), mats.glass, x1 + 2.05, baseY + 3.45, z1 + d * 0.28, 2, false);
-    glassPart.userData.noAO = true;
-    g.add(glassPart);
-    const shower = new THREE.Mesh(new THREE.CylinderGeometry(0.35, 0.35, 0.07, 16), mats.antiqueBrass);
-    shower.position.set(x1 + 1.0, baseY + 7.4, z1 + 1.05);
-    g.add(shower);
-    g.add(boxMesh(1.65, 0.78, 1.22, mats.romanTravertine, cx + 0.3, baseY + 2.35, z2 - 0.66, 2));
-    const sink = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.34, 0.3, 16), mats.ceramicWhite);
-    sink.position.set(cx + 0.3, baseY + 2.88, z2 - 0.66);
-    g.add(sink);
-    g.add(boxMesh(1.55, 2.3, 0.06, mats.mirror, cx + 0.3, baseY + 4.65, z2 - 0.1, 2, false));
-    g.add(boxMesh(1.18, 1.28, 1.45, mats.ceramicWhite, x1 + 1.0, baseY + 0.65, z2 - 0.85, 1)); // WC
-  } else {
-    // Door is on North wall (z1) -> Place Shower at far end & Vanity + WC along opposite South wall (z2)!
-    g.add(boxMesh(w - 0.12, 8.5, 0.08, mats.emeraldTile, cx, baseY + 4.25, z2 - 0.06, 2.4));
-    const showerAtEast = w > 7.5;
-    const shX = showerAtEast ? x2 - 1.2 : x1 + 1.1;
-    const glassPart = boxMesh(0.06, 6.9, d * 0.62, mats.glass, showerAtEast ? x2 - 2.4 : x1 + 2.2, baseY + 3.45, cz + 0.2, 2, false);
-    glassPart.userData.noAO = true;
-    g.add(glassPart);
-    const shower = new THREE.Mesh(new THREE.CylinderGeometry(0.35, 0.35, 0.07, 16), mats.antiqueBrass);
-    shower.position.set(shX, baseY + 7.4, cz);
-    g.add(shower);
-    g.add(boxMesh(1.8, 0.78, 1.22, mats.romanTravertine, cx - 0.5, baseY + 2.35, z2 - 0.66, 2));
-    const sink = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.34, 0.3, 16), mats.ceramicWhite);
-    sink.position.set(cx - 0.5, baseY + 2.88, z2 - 0.66);
-    g.add(sink);
-    g.add(boxMesh(1.7, 2.3, 0.06, mats.mirror, cx - 0.5, baseY + 4.65, z2 - 0.1, 2, false));
-    g.add(boxMesh(1.18, 1.28, 1.45, mats.ceramicWhite, cx + 1.4, baseY + 0.65, z2 - 0.82, 1)); // WC
-  }
-
-  return g;
-}
-
-// 8. DEDICATED 1ST-FLOOR 2BHK WELCOMING ENTRANCE FOYER SET (Shoe Console, Key Tray, Framed Mirror, Slatted Screen & Welcome Mat)
-export function createEntranceFoyerSet(mats, y1, isCompactWest = true) {
-  const g = new THREE.Group();
-
-  // Coir Welcome Mat just outside & inside Main Entrance Door (Z = +1.5, X = -13.75)
-  g.add(boxMesh(2.8, 0.04, 1.65, mats.juteRug, -13.75, y1 + 0.025, 2.45, 1.5, false, true));
-
-  // Shoe & Key Console Bench along West Foyer Wall (X = -16.35, Z = -2.1) — clear of inward-swinging Main Door leaf!
-  g.add(boxMesh(1.05, 1.65, 2.4, mats.goldenOak, -16.35, y1 + 0.825, -2.15, 2));
-  g.add(boxMesh(1.12, 0.1, 2.5, mats.whiteQuartz, -16.32, y1 + 1.7, -2.15, 2));
-  // Circular Brass-Rim Entry Mirror & Warm Backlight on West Wall above Console
-  const mirRim = new THREE.Mesh(new THREE.CylinderGeometry(0.95, 0.95, 0.08, 24), mats.antiqueBrass);
-  mirRim.rotation.z = Math.PI / 2;
-  mirRim.position.set(-16.82, y1 + 4.5, -2.15);
-  const mirFace = new THREE.Mesh(new THREE.CylinderGeometry(0.88, 0.88, 0.1, 24), mats.mirror);
-  mirFace.rotation.z = Math.PI / 2;
-  mirFace.position.set(-16.8, y1 + 4.5, -2.15);
-  g.add(mirRim, mirFace);
-
-  if (isCompactWest) {
-    // Architectural Vertical Oak Slatted Privacy Divider at X = -11.5 (Z = -0.6..+1.35) giving foyer definition while keeping airy sightlines!
-    for (let sz = -0.5; sz <= 1.25; sz += 0.35) {
-      g.add(boxMesh(0.16, 9.8, 0.14, mats.goldenOak, -11.5, y1 + 4.9, sz, 2));
+    const handleZ = wz + (wz > cz ? -wd * 0.52 : wd * 0.52);
+    for (const hx of [-ww * 0.16, ww * 0.16]) {
+      g.add(boxMesh(0.06, 2.6, 0.08, mats.champagneBronze, wx + hx, baseY + 4.2, handleZ, 1));
     }
-  } else {
-    // In Opt 2 & Opt 3 (12' x 4' Foyer): Upholstered Shoe Bench along North Foyer Wall (X = -9.6, Z = -1.85) leaving Z = +1.5 completely clear!
-    g.add(boxMesh(4.2, 1.35, 1.05, mats.goldenOak, -9.6, y1 + 0.675, -1.82, 2));
-    g.add(boxMesh(4.0, 0.18, 0.98, mats.fabricCream, -9.6, y1 + 1.44, -1.82, 1.2));
-    g.add(boxMesh(2.6, 2.1, 0.1, mats.abstractArt, -9.6, y1 + 4.6, -2.22, 1, false));
   }
 
-  // Warm Illuminated Nameplate & Brass Sconce outside the Main Door on Exterior Porch Wall (Z = 1.82, X = -11.9)
-  g.add(boxMesh(0.85, 0.55, 0.08, mats.darkBasaltSlate || mats.charcoalPlaster, -11.75, y1 + 4.8, 1.8, 1));
-  g.add(boxMesh(0.75, 0.08, 0.1, mats.ledCoveStrip, -11.75, y1 + 5.1, 1.82, 1, false));
+  if (cfg.tvEastWallX !== undefined) {
+    // Wall-mounted TV & sleek floating console on Master Bedroom's East wall (facing West toward bed)
+    const tx = cfg.tvEastWallX;
+    g.add(boxMesh(0.98, 1.15, 4.8, mats.crispWhiteStucco, tx - 0.52, baseY + 1.45, cz - 0.3, 2));
+    g.add(boxMesh(1.04, 0.1, 4.9, mats.goldenOak, tx - 0.54, baseY + 2.06, cz - 0.3, 2));
+    g.add(boxMesh(0.1, 2.5, 4.3, mats.blackGranite, tx - 0.09, baseY + 4.2, cz - 0.3, 2));
+  }
 
   return g;
 }
 
+// ============================================================================
+// 4. FIRST FLOOR: ATTACHED TOILET (4'-6" x 7'-0") & COMMON TOILET (4'-6" x 7'-0")
+// ============================================================================
+export function createAttachedToiletSet(mats, y1) {
+  // X: -0.6 .. +3.9 (4'-6"), Z: -16.9 .. -10.0 (7'-0"), Door on West (X = -0.6, Z: -12.5..-10.2)
+  const g = new THREE.Group();
+  g.add(boxMesh(4.3, 0.04, 6.7, mats.checkerTile, 1.65, y1 + 0.02, -13.45, 2.5, false, true));
+  g.add(boxMesh(0.07, 8.4, 6.7, mats.emeraldTile, 3.84, y1 + 4.2, -13.45, 2.4));
+
+  // Shower at NE + frameless glass screen
+  const shower = new THREE.Mesh(new THREE.CylinderGeometry(0.34, 0.34, 0.06, 16), mats.antiqueBrass);
+  shower.position.set(2.85, y1 + 7.45, -15.4);
+  g.add(shower);
+  const glassScreen = boxMesh(2.1, 6.8, 0.06, mats.glass, 2.75, y1 + 3.4, -13.8, 2, false);
+  glassScreen.userData.noAO = true;
+  g.add(glassScreen);
+
+  // WC at NW
+  g.add(boxMesh(1.18, 1.28, 1.45, mats.ceramicWhite, 0.55, y1 + 0.65, -15.65, 1));
+  g.add(boxMesh(1.22, 1.1, 0.5, mats.ceramicWhite, 0.55, y1 + 1.65, -16.35, 1));
+
+  // Vanity & Oval Washbasin at SE (X = +3.25, Z = -11.4, matching FF drawing!)
+  g.add(boxMesh(1.22, 0.76, 1.75, mats.romanTravertine, 3.22, y1 + 2.35, -11.45, 2));
+  const sink = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.34, 0.28, 18), mats.ceramicWhite);
+  sink.scale.set(0.88, 1, 1.15);
+  sink.position.set(3.2, y1 + 2.86, -11.45);
+  g.add(sink);
+  g.add(boxMesh(0.06, 2.3, 1.6, mats.mirror, 3.8, y1 + 4.55, -11.45, 2, false));
+
+  return g;
+}
+
+export function createCommonToiletSet(mats, y1) {
+  // X: -11.9 .. -5.0 (7'-0"), Z: +1.65 .. +6.15 (4'-6"), Door on East (X = -5.0, Z: +3.6..+5.9)
+  const g = new THREE.Group();
+  g.add(boxMesh(6.7, 0.04, 4.3, mats.checkerTile, -8.45, y1 + 0.02, 3.9, 2.5, false, true));
+  g.add(boxMesh(6.7, 8.4, 0.07, mats.emeraldTile, -8.45, y1 + 4.2, 1.72, 2.4));
+
+  // Shower at West end (X = -10.8, Z = +3.9) + glass screen
+  const shower = new THREE.Mesh(new THREE.CylinderGeometry(0.34, 0.34, 0.06, 16), mats.antiqueBrass);
+  shower.position.set(-10.85, y1 + 7.45, 2.8);
+  g.add(shower);
+  const glassScreen = boxMesh(0.06, 6.8, 2.4, mats.glass, -9.75, y1 + 3.4, 2.95, 2, false);
+  glassScreen.userData.noAO = true;
+  g.add(glassScreen);
+
+  // WC in middle along North wall (X = -8.45, Z = +2.55)
+  g.add(boxMesh(1.18, 1.28, 1.45, mats.ceramicWhite, -8.45, y1 + 0.65, 2.55, 1));
+  g.add(boxMesh(1.22, 1.1, 0.5, mats.ceramicWhite, -8.45, y1 + 1.65, 1.98, 1));
+
+  // Washbasin & Vanity at North-East (X = -6.25, Z = +2.38, exact match to FF drawing!)
+  g.add(boxMesh(1.65, 0.76, 1.2, mats.romanTravertine, -6.25, y1 + 2.35, 2.35, 2));
+  const sink = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.34, 0.28, 18), mats.ceramicWhite);
+  sink.scale.set(1.15, 1, 0.88);
+  sink.position.set(-6.25, y1 + 2.86, 2.38);
+  g.add(sink);
+  g.add(boxMesh(1.55, 2.3, 0.06, mats.mirror, -6.25, y1 + 4.55, 1.78, 2, false));
+
+  return g;
+}
+
+// ============================================================================
+// 5. FIRST FLOOR: 6-SEATER DINING AREA (8'-6" x 9'-6") & BUILT-IN CROCKERY NICHE
+// ============================================================================
+export function createDiningAndNicheSet(mats, y1) {
+  const g = new THREE.Group();
+
+  // Built-in Architectural Crockery & Sideboard Unit inside the 4'-6" x 2'-6" Niche (X: -0.55..+3.85, Z: -9.75..-7.25)
+  g.add(boxMesh(4.3, 2.85, 2.1, mats.goldenOak, 1.65, y1 + 1.425, -8.35, 2.5));
+  g.add(boxMesh(4.35, 0.12, 2.2, mats.whiteQuartz, 1.65, y1 + 2.91, -8.32, 2.5));
+  g.add(boxMesh(4.3, 4.4, 1.35, mats.goldenOak, 1.65, y1 + 7.6, -8.75, 2.5));
+  g.add(boxMesh(4.1, 0.06, 0.12, mats.ledCoveStrip, 1.65, y1 + 5.36, -7.8, 1, false));
+
+  // 6-Seater Dining Table centered at X = +3.1, Z = -2.4 (oriented North-South matching FF drawing!)
+  const dx = 3.1;
+  const dz = -2.4;
+  const dt = new THREE.Group();
+  dt.position.set(dx, y1, dz);
+
+  // Tabletop (3.1' wide x 5.2' long) + sculptural bronze/oak legs
+  dt.add(boxMesh(3.1, 0.14, 5.2, mats.goldenOak, 0, 2.46, 0, 2.5));
+  dt.add(boxMesh(2.96, 0.06, 5.06, mats.whiteQuartz, 0, 2.55, 0, 2.5));
+  for (const [lx, lz] of [
+    [-1.18, -2.1],
+    [1.18, -2.1],
+    [-1.18, 2.1],
+    [1.18, 2.1],
+  ]) {
+    dt.add(boxMesh(0.14, 2.44, 0.14, mats.champagneBronze, lx, 1.22, lz, 1));
+  }
+
+  const addDiningChair = (cx, cz, rotY) => {
+    const c = new THREE.Group();
+    c.position.set(cx, 0, cz);
+    c.rotation.y = rotY;
+    c.add(boxMesh(1.22, 0.12, 1.2, mats.fabricCream, 0, 1.5, 0, 0.8));
+    c.add(boxMesh(1.22, 1.38, 0.1, mats.goldenOak, 0, 2.18, 0.54, 1));
+    for (const [fx, fz] of [
+      [-0.5, -0.48],
+      [0.5, -0.48],
+      [-0.5, 0.48],
+      [0.5, 0.48],
+    ]) {
+      c.add(boxMesh(0.09, 1.44, 0.09, mats.champagneBronze, fx, 0.72, fz, 1));
+    }
+    dt.add(c);
+  };
+
+  // 2 West chairs, 2 East chairs, 1 North head chair, 1 South head chair = 6 chairs!
+  addDiningChair(-1.72, -1.15, -Math.PI * 0.5);
+  addDiningChair(-1.72, 1.15, -Math.PI * 0.5);
+  addDiningChair(1.72, -1.15, Math.PI * 0.5);
+  addDiningChair(1.72, 1.15, Math.PI * 0.5);
+  addDiningChair(0, -2.82, Math.PI);
+  addDiningChair(0, 2.82, 0);
+
+  g.add(dt);
+  return g;
+}
+
+// ============================================================================
+// 6. FIRST FLOOR: KITCHEN (8'-0" x 10'-0") & POOJA ROOM (4'-6" x 4'-6")
+// ============================================================================
+export function createNorthEastKitchenSet(mats, y1) {
+  // X: +4.3 .. +11.9, Z: -16.9 .. -7.0
+  const g = new THREE.Group();
+
+  // North Counter (under North Window X: +6.5..+9.8) -> Houses Sink + Drainboard!
+  g.add(boxMesh(7.6, 2.85, 1.9, mats.goldenOak, 8.1, y1 + 1.425, -15.95, 2.5));
+  g.add(boxMesh(7.68, 0.14, 2.0, mats.whiteQuartz, 8.1, y1 + 2.92, -15.92, 2.5));
+  g.add(boxMesh(7.6, 1.6, 0.07, mats.emeraldTile, 8.1, y1 + 3.78, -16.86, 2.4));
+  // Stainless Sink & Drainboard at X = 7.9, Z = -15.95
+  g.add(boxMesh(2.2, 0.08, 1.25, mats.chrome, 7.9, y1 + 3.0, -15.95, 1));
+  g.add(boxMesh(0.1, 0.95, 0.45, mats.chrome, 7.5, y1 + 3.45, -16.45, 1));
+
+  // East Counter (Z: -15.0 .. -9.35) -> Houses 4-Burner Stove / Hob!
+  g.add(boxMesh(1.9, 2.85, 5.65, mats.goldenOak, 10.95, y1 + 1.425, -12.18, 2.5));
+  g.add(boxMesh(2.0, 0.14, 5.72, mats.whiteQuartz, 10.92, y1 + 2.92, -12.18, 2.5));
+  g.add(boxMesh(0.07, 2.4, 7.6, mats.emeraldTile, 11.86, y1 + 4.15, -13.1, 2.4));
+  // 4-Burner Hob + Chimney Hood on East Wall (X = 10.95, Z = -12.15)
+  g.add(boxMesh(1.35, 0.1, 2.15, mats.matteBlackMetal, 10.92, y1 + 3.02, -12.15, 1));
+  for (const [bx, bz] of [
+    [10.62, -12.65],
+    [11.22, -12.65],
+    [10.62, -11.65],
+    [11.22, -11.65],
+  ]) {
+    const burner = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.2, 0.05, 14), mats.champagneBronze);
+    burner.position.set(bx, y1 + 3.09, bz);
+    g.add(burner);
+  }
+  g.add(boxMesh(1.4, 0.42, 2.3, mats.champagneBronze, 11.15, y1 + 7.5, -12.15, 2));
+  g.add(boxMesh(0.75, 2.3, 0.85, mats.champagneBronze, 11.45, y1 + 8.85, -12.15, 2));
+
+  // Overhead Wall Cabinets + Under-Cabinet Warm LED Strip along East Wall flanking Chimney
+  for (const cz of [-14.7, -9.95]) {
+    g.add(boxMesh(1.15, 2.2, 1.9, mats.crispWhiteStucco, 11.32, y1 + 6.5, cz, 2));
+    g.add(boxMesh(1.1, 0.05, 1.8, mats.ledCoveStrip, 11.32, y1 + 5.37, cz, 1, false));
+  }
+
+  // Stainless Refrigerator in SE corner of Kitchen (X = +10.85, Z = -8.15) against Pooja North wall!
+  g.add(boxMesh(2.05, 6.15, 2.05, mats.champagneBronze, 10.85, y1 + 3.075, -8.15, 2.5));
+  g.add(boxMesh(0.06, 2.6, 0.08, mats.chrome, 9.79, y1 + 3.6, -7.45, 1));
+
+  return g;
+}
+
+export function createEastPoojaRoomSet(mats, y1) {
+  // X: +7.4 .. +11.9 (4'-6"), Z: -6.8 .. -2.2 (4'-6"), Opening on West wall facing Dining Area
+  const g = new THREE.Group();
+  const cz = -4.5;
+  const xEast = 11.88;
+
+  g.add(boxMesh(1.15, 1.62, 3.3, mats.goldenOak, xEast - 0.62, y1 + 0.81, cz, 2));
+  g.add(boxMesh(1.25, 0.12, 3.45, mats.whiteQuartz, xEast - 0.65, y1 + 1.68, cz, 2));
+  g.add(boxMesh(0.12, 2.35, 1.75, mats.goldenOak, xEast - 0.12, y1 + 4.25, cz, 1));
+  g.add(boxMesh(0.16, 2.1, 1.5, mats.tanjoreArt, xEast - 0.16, y1 + 4.25, cz, 1, false));
+  g.add(boxMesh(0.1, 0.06, 3.2, mats.ledCoveStrip, xEast - 0.25, y1 + 6.2, cz, 1, false));
+
+  for (const dz of [-0.95, 0.95]) {
+    const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.15, 1.05, 10), mats.antiqueBrass);
+    stem.position.set(xEast - 0.85, y1 + 2.26, cz + dz);
+    const fl = new THREE.Mesh(new THREE.SphereGeometry(0.085, 8, 8), mats.diyaFlame || mats.warmGlow);
+    fl.scale.set(0.75, 1.45, 0.75);
+    fl.position.set(xEast - 0.85, y1 + 2.86, cz + dz);
+    g.add(stem, fl);
+  }
+
+  return g;
+}
+
+// ============================================================================
+// 7. FIRST FLOOR: LIVING ROOM (13'-0" x 13'-6") U-SHAPED LOUNGE + TV WALL
+// ============================================================================
+export function createSouthEastLivingRoomSet(mats, y1) {
+  // Exact match to FF drawing:
+  //   - 3-Seater Sofa along East wall (X = 10.55, Z = 10.9, facing West) + 2 square corner tables
+  //   - 2-Seater Loveseat at North (X = 6.75, Z = 6.45, facing South)
+  //   - 2-Seater Loveseat at South (X = 6.75, Z = 15.35, facing North)
+  //   - Rectangular Coffee Table in center (X = 6.75, Z = 10.9)
+  //   - Media Console & Wall-Mounted TV on West wall (X = -1.2, Z = 10.9, facing East)
+  const g = new THREE.Group();
+
+  // Large Handloom Jute Rug anchoring the U-lounge
+  g.add(boxMesh(9.4, 0.035, 10.2, mats.juteRug, 6.75, y1 + 0.02, 10.9, 2.5, false, true));
+
+  // 1) East 3-Seater Sofa (facing West -X)
+  const ex = 10.55;
+  const ez = 10.9;
+  g.add(boxMesh(2.35, 0.42, 6.8, mats.goldenOak, ex, y1 + 0.36, ez, 2.5));
+  g.add(boxMesh(2.15, 0.46, 6.5, mats.fabricCream, ex - 0.06, y1 + 0.8, ez, 1.3));
+  g.add(boxMesh(0.4, 1.24, 6.7, mats.fabricCream, ex + 0.94, y1 + 1.56, ez, 1.3));
+  g.add(boxMesh(2.25, 0.95, 0.32, mats.fabricCream, ex - 0.02, y1 + 1.05, ez - 3.24, 1.2));
+  g.add(boxMesh(2.25, 0.95, 0.32, mats.fabricCream, ex - 0.02, y1 + 1.05, ez + 3.24, 1.2));
+  for (const [pz, mat] of [
+    [-2.1, mats.fabricOlive],
+    [0.0, mats.fabricTerracotta],
+    [2.1, mats.fabricIndigo],
+  ]) {
+    g.add(boxMesh(0.36, 0.8, 0.85, mat, ex + 0.52, y1 + 1.44, ez + pz, 0.9));
+  }
+
+  // Two Square Corner End Tables flanking the East 3-Seater Sofa (Z = 6.45 & Z = 15.35)
+  for (const tz of [6.45, 15.35]) {
+    g.add(boxMesh(1.55, 1.38, 1.55, mats.goldenOak, 10.65, y1 + 0.69, tz, 2));
+    g.add(boxMesh(1.62, 0.08, 1.62, mats.romanTravertine, 10.65, y1 + 1.42, tz, 2));
+  }
+  const cornerLamp = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.38, 0.55, 16), mats.warmGlow);
+  cornerLamp.position.set(10.65, y1 + 1.98, 6.45);
+  g.add(cornerLamp);
+
+  // 2) North 2-Seater Loveseat (X = 6.75, Z = 6.45, facing South +Z)
+  const buildLoveseat = (lx, lz, dirZ) => {
+    g.add(boxMesh(4.5, 0.42, 2.25, mats.goldenOak, lx, y1 + 0.36, lz, 2.5));
+    g.add(boxMesh(4.2, 0.46, 2.05, mats.fabricCream, lx, y1 + 0.8, lz + dirZ * 0.05, 1.3));
+    g.add(boxMesh(4.4, 1.22, 0.38, mats.fabricCream, lx, y1 + 1.54, lz - dirZ * 0.92, 1.3));
+    g.add(boxMesh(0.3, 0.94, 2.15, mats.fabricCream, lx - 2.1, y1 + 1.04, lz, 1.2));
+    g.add(boxMesh(0.3, 0.94, 2.15, mats.fabricCream, lx + 2.1, y1 + 1.04, lz, 1.2));
+    g.add(boxMesh(0.85, 0.78, 0.35, mats.fabricOlive, lx - 1.1, y1 + 1.42, lz - dirZ * 0.5, 0.9));
+    g.add(boxMesh(0.85, 0.78, 0.35, mats.fabricTerracotta, lx + 1.1, y1 + 1.42, lz - dirZ * 0.5, 0.9));
+  };
+  buildLoveseat(6.75, 6.45, 1);   // North loveseat facing South (+Z)
+  buildLoveseat(6.75, 15.35, -1); // South loveseat facing North (-Z)
+
+  // 3) Rectangular Center Coffee Table (X = 6.75, Z = 10.9, matching FF drawing!)
+  g.add(boxMesh(2.1, 0.14, 3.7, mats.goldenOak, 6.75, y1 + 1.16, 10.9, 2.5));
+  g.add(boxMesh(2.0, 0.06, 3.6, mats.romanTravertine, 6.75, y1 + 1.25, 10.9, 2.5));
+  g.add(boxMesh(1.35, 1.08, 2.6, mats.flutedWalnut, 6.75, y1 + 0.54, 10.9, 2));
+
+  // 4) West-Wall Media Console & Large Wall-Mounted Flat TV (X = -1.2, Z = 10.5, facing East +X)
+  g.add(boxMesh(0.16, 7.4, 6.2, mats.goldenOak, -1.28, y1 + 4.3, 10.4, 2.5));
+  g.add(boxMesh(1.15, 1.3, 6.0, mats.crispWhiteStucco, -0.78, y1 + 0.65, 10.4, 2));
+  g.add(boxMesh(0.1, 2.85, 4.95, mats.blackGranite, -1.14, y1 + 4.35, 10.4, 2));
+
+  // 5) Front Road-Side Balcony (9'-0" x 4'-0": X = 3.5..12.2, Z = 17.5..21.5)
+  //    Two Mid-Century Teak & Cream Lounge Chairs + Round Bistro Table + Planters (matching reference photo!)
+  const buildBalconyChair = (cx, cz, rotY) => {
+    const ch = new THREE.Group();
+    ch.position.set(cx, y1, cz);
+    ch.rotation.y = rotY;
+    ch.add(boxMesh(1.65, 0.14, 1.65, mats.teak, 0, 1.25, 0, 1.5));
+    ch.add(boxMesh(1.52, 0.24, 1.52, mats.fabricCream, 0, 1.44, 0.02, 1));
+    const back = boxMesh(1.52, 1.25, 0.2, mats.fabricCream, 0, 2.08, -0.68, 1);
+    back.rotation.x = -0.18;
+    ch.add(back);
+    for (const sx of [-0.78, 0.78]) {
+      ch.add(boxMesh(0.1, 0.1, 1.62, mats.teak, sx, 1.88, -0.02, 1));
+      ch.add(boxMesh(0.1, 1.88, 0.1, mats.teak, sx, 0.94, 0.72, 1));
+      ch.add(boxMesh(0.1, 1.88, 0.1, mats.teak, sx, 0.94, -0.72, 1));
+    }
+    return ch;
+  };
+  g.add(buildBalconyChair(6.0, 19.65, 0.36));
+  g.add(buildBalconyChair(8.9, 19.65, -0.36));
+
+  const bistroTop = new THREE.Mesh(new THREE.CylinderGeometry(0.82, 0.82, 0.09, 20), mats.teak);
+  bistroTop.position.set(7.45, y1 + 1.55, 19.8);
+  bistroTop.castShadow = true;
+  g.add(bistroTop);
+  for (const [lx, lz] of [
+    [-0.45, -0.4],
+    [0.45, -0.4],
+    [0.0, 0.52],
+  ]) {
+    g.add(boxMesh(0.08, 1.52, 0.08, mats.teak, 7.45 + lx, y1 + 0.76, 19.8 + lz, 1));
+  }
+
+  g.add(createPlanter(mats, 4.35, y1, 20.35, 0.92, true));
+  g.add(createPlanter(mats, 11.15, y1, 18.65, 1.05, false));
+
+  return g;
+}
